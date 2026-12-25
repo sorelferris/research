@@ -1,0 +1,133 @@
+<div id="action-denoiser-comparison" lang="zh-CN">
+  <style>
+    #action-denoiser-comparison {display:grid;gap:calc(var(--font-size-base)*.8);--route:var(--viz-series-1);--obs:var(--viz-series-2);--faint:color-mix(in srgb,var(--foreground) 28%,var(--background));--tint:color-mix(in srgb,var(--route) 14%,var(--background));--eye:color-mix(in srgb,var(--obs) 14%,var(--background));}
+    #action-denoiser-comparison .ac-title {padding-inline-end:70px;}
+    #action-denoiser-comparison .ac-choose {display:grid;gap:calc(var(--font-size-base)*.2);}
+    #action-denoiser-comparison .ac-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--font-size-base)*1.65);}
+    #action-denoiser-comparison .ac-panel {margin:0;min-width:0;display:grid;align-content:start;gap:calc(var(--font-size-base)*.22);}
+    #action-denoiser-comparison .ac-diagram {width:100%;height:250px;display:block;}
+    #action-denoiser-comparison .ac-slot {transition:fill 120ms,stroke 120ms;}
+    #action-denoiser-comparison .ac-note {color:var(--muted-foreground);}
+    @media(max-width:615px){#action-denoiser-comparison .ac-pair {grid-template-columns:minmax(0,1fr);gap:calc(var(--font-size-base)*1.05);}}
+    @media(prefers-reduced-motion:reduce){#action-denoiser-comparison .ac-slot{transition:none;}}
+  </style>
+  <h3 class="ac-title">同一轮去噪，动作位置之间怎样传递信息？</h3>
+  <label class="ac-choose form-label" for="ac-location">
+    <span>查看第 <output id="ac-position" class="tabular-nums" for="ac-location">5</output> 个动作位置</span>
+    <input class="form-range" id="ac-location" type="range" min="1" max="8" value="5" step="1">
+  </label>
+  <div class="ac-pair">
+    <figure class="ac-panel">
+      <h3>时序 U-Net</h3>
+      <figcaption class="text-small">单层卷积 · 以宽度为 3 的卷积核为例</figcaption>
+      <svg class="ac-diagram" id="ac-cnn" role="img" aria-label="时序卷积与 FiLM 条件输入"></svg>
+    </figure>
+    <figure class="ac-panel">
+      <h3>时序 Transformer</h3>
+      <figcaption class="text-small">单层因果自注意力 · 连线表示允许关注</figcaption>
+      <svg class="ac-diagram" id="ac-transformer" role="img" aria-label="因果自注意力与交叉注意力条件输入"></svg>
+    </figure>
+  </div>
+  <div id="ac-summary" class="ac-note" role="status" aria-live="polite"></div>
+  <script>
+    (() => {
+      const root = document.getElementById('action-denoiser-comparison');
+      const slider = root.querySelector('#ac-location');
+      const output = root.querySelector('#ac-position');
+      const summary = root.querySelector('#ac-summary');
+      const diagrams = [root.querySelector('#ac-cnn'),root.querySelector('#ac-transformer')];
+      const ns = 'http://www.w3.org/2000/svg';
+      let selected = 5;
+      const stroke = 'var(--route)', obs = 'var(--obs)', ink = 'var(--foreground)', paper = 'var(--background)', faint = 'var(--faint)';
+      function el(tag, attrs, parent, value) {
+        const item = document.createElementNS(ns, tag);
+        for (const [key,v] of Object.entries(attrs)) item.setAttribute(key,String(v));
+        if (value!==undefined) item.textContent=value;
+        parent.appendChild(item);
+        return item;
+      }
+      function renderDiagram(svg, isTransformer) {
+        const w=svg.getBoundingClientRect().width;
+        if (!w) return;
+        svg.replaceChildren();
+        const center=w/2, height=250, padding=18, r=10.6;
+        svg.setAttribute('viewBox',[0,0,w,height].join(' '));
+        const prefix=isTransformer?'ac-t':'ac-c';
+        const start=isTransformer?1:Math.max(1,selected-1), stop=isTransformer?selected:Math.min(8,selected+1);
+        el('title',{},svg,(isTransformer?'Transformer':'U-Net')+' 的第 '+selected+' 个动作位置');
+        el('desc',{},svg,'在该层直接可读的带噪动作是第 '+start+' 到 '+stop+' 个。'+(isTransformer?'动作通过交叉注意力读取观测。':'观测合并后通过 FiLM 调节各通道。'));
+        const defs=el('defs',{},svg);
+        function arrowhead(suffix,color) {
+          const id=prefix+suffix;
+          const marker=el('marker',{id,viewBox:'0 0 8 8',refX:6.3,refY:4,markerWidth:8,markerHeight:8,markerUnits:'userSpaceOnUse',orient:'auto'},defs);
+          el('path',{d:'M1 1L6 4L1 7',fill:'none',stroke:color,'stroke-width':1.2},marker);
+          return 'url(#'+id+')';
+        }
+        const actionTip=arrowhead('-action',stroke), obsTip=arrowhead('-obs',obs);
+        function path(d,color,width=1.4,tip) {
+          const attrs={d,fill:'none',stroke:color,'stroke-width':width,'stroke-linejoin':'round','stroke-linecap':'round'};
+          if (tip) attrs['marker-end']=tip;
+          el('path',attrs,svg);
+        }
+        function label(x,y,value,small=false,anchor='middle') {
+          return el('text',{x,y,'text-anchor':anchor,fill:ink,class:small?'text-small':''},svg,value);
+        }
+        label(center,16,'带噪候选动作（从当前时刻起）',true);
+        for(let j=1;j<=8;j++){
+          const x=padding+(w-2*padding)*(j-1)/7;
+          const readable=j>=start&&j<=stop;
+          if(readable) path('M'+x+' 53 C'+x+' 70 '+center+' 75 '+center+' 88',stroke);
+          el('circle',{cx:x,cy:40,r,fill:readable?'var(--tint)':paper,stroke:readable?stroke:faint,'stroke-width':j===selected?2.3:1,class:'ac-slot'},svg);
+          label(x,44.1,String(j),true);
+        }
+        path('M'+center+' 87v10',stroke,1.4,actionTip);
+        const left=center-68;
+        el('rect',{x:left,y:101,width:136,height:30,rx:5,fill:'var(--tint)'},svg);
+        label(center,121,'位置 '+selected+' 的动作特征');
+        const leftFrame=w*.25, rightFrame=w*.75, merge=187;
+        if(isTransformer) {
+          path('M'+leftFrame+' 198 Q'+leftFrame+' 183 '+(center-23)+' 171',obs,1.4,obsTip);
+          path('M'+rightFrame+' 198 Q'+rightFrame+' 183 '+(center+23)+' 171',obs,1.4,obsTip);
+        } else {
+          path('M'+leftFrame+' 198 Q'+leftFrame+' 192 '+center+' '+merge,obs);
+          path('M'+rightFrame+' 198 Q'+rightFrame+' 192 '+center+' '+merge,obs);
+          el('circle',{cx:center,cy:merge,r:2.7,fill:obs},svg);
+          path('M'+center+' 186v-14',obs,1.4,obsTip);
+        }
+        path('M'+center+' 151v-17',obs,1.4,obsTip);
+        label(center,167,isTransformer?'交叉注意力':'FiLM 通道缩放与偏移');
+        function observation(x,t,current) {
+          el('rect',{x:x-23,y:200,width:46,height:25,rx:3,fill:'var(--eye)',stroke:faint},svg);
+          el('path',{d:'M'+(x-1)+' 205h12v4h-4v9h-4v-9h-4Z',fill:obs},svg);
+          el('circle',{cx:x+(current?-4:-12),cy:current?213:217,r:2.5,fill:ink},svg);
+          label(x,244,t,true);
+        }
+        observation(leftFrame,'上一帧观测',false);
+        observation(rightFrame,'当前帧观测',true);
+      }
+      function render() {
+        renderDiagram(diagrams[0],false);
+        renderDiagram(diagrams[1],true);
+      }
+      function select(value) {
+        if(!Number.isInteger(value)||value<1||value>8) return;
+        selected=value; slider.value=String(value); output.textContent=String(value);
+        slider.setAttribute('aria-valuetext','第 '+value+' 个动作位置');
+        const first=Math.max(1,value-1), last=Math.min(8,value+1);
+        const attention=value===1?'第 1 个位置':'第 1 至 '+value+' 个位置';
+        summary.textContent='第 '+value+' 个位置在这层卷积里读取第 '+first+' 至 '+last+' 个位置，在因果自注意力里可读取'+attention+'。';
+        render();
+      }
+      slider.addEventListener('input',()=>select(Number(slider.value)));
+      slider.addEventListener('change',()=>{
+        window.openai?.setWidgetState?.({modelContent:{动作位置:selected},privateContent:{position:selected}})?.catch(()=>{});
+      });
+      function restore(state){const pos=state?.privateContent?.position;if(Number.isInteger(pos)) select(pos);}
+      window.addEventListener('openai:set_globals',e=>restore(e.detail?.globals?.widgetState));
+      select(5);
+      restore(window.openai?.widgetState);
+      const observer=new ResizeObserver(render);
+      diagrams.forEach(svg=>observer.observe(svg));
+    })();
+  </script>
+</div>

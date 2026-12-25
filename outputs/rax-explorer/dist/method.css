@@ -1,0 +1,72 @@
+#method-module {
+  --rxm-ink: #18382e;
+  --rxm-muted: #536c5f;
+  --rxm-green: #13775d;
+  --rxm-line: #d2e0d6;
+  min-width: 0;
+  color: var(--rxm-ink);
+  font-family: inherit;
+}
+#method-module *, #method-module *::before, #method-module *::after { box-sizing: border-box; }
+#method-module button { font-family: inherit; cursor: pointer; }
+#method-module button:focus-visible, #method-module g[role=button]:focus-visible { outline: 3px solid #247394; outline-offset: 3px; }
+#method-module .rxm-tabs { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 18px; }
+#method-module .rxm-tabs button {
+  appearance:none; border:1px solid #c7d9ce; border-radius:5px; min-height:44px; padding:7px 18px;
+  background:white; color:#334e43; font-size:14px; font-weight:650; line-height:1.4;
+}
+#method-module .rxm-tabs button:hover { background:#edf5f0; }
+#method-module .rxm-tabs button[aria-selected=true] { background:var(--rxm-green); border-color:var(--rxm-green); color:white; }
+#method-module .rxm-layout {
+  display:grid; grid-template-columns:minmax(0,1.13fr) minmax(0,1fr); isolation:isolate;
+  background:#fff; border:1px solid var(--rxm-line); border-radius:10px; overflow:hidden;
+}
+#method-module .rxm-figure {
+  align-self:stretch; margin:0; min-width:0; background:#f1f7f1; border-right:1px solid var(--rxm-line);
+  padding:clamp(17px,2.5vw,30px); display:flex; flex-direction:column; justify-content:center;
+}
+#method-module .rxm-figure-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px; color:#355b49; }
+#method-module .rxm-figure-head > span:first-child { display:inline-flex; align-items:center; gap:7px; font-size:14px; font-weight:650; }
+#method-module .rxm-figure-head svg { width:18px; height:18px; flex:none; }
+#method-module .rxm-layout-name { color:#536c5f; font-size:12px; font-weight:600; }
+#method-module .rxm-stage { width:100%; height:auto; display:block; overflow:visible; max-height:335px; }
+#method-module .rxm-stage [role=button] { cursor:pointer; }
+#method-module .rxm-stage [role=button]:hover, #method-module .rxm-picked { filter:drop-shadow(0 0 3px #35775980); }
+#method-module .rxm-placing { cursor:crosshair; }
+#method-module .rxm-figure-foot { display:flex; align-items:center; gap:15px; margin:12px 3px 0; color:#3e5b4b; font-size:12px; line-height:1.5; }
+#method-module .rxm-legend-block, #method-module .rxm-legend-tray { display:inline-flex; align-items:center; gap:6px; }
+#method-module .rxm-legend-block::before { content:""; width:9px; height:9px; border-radius:2px; border:1px solid #7e5a20; background:#edb450; }
+#method-module .rxm-legend-tray::before { content:""; width:14px; height:9px; border-radius:2px; border:1px solid #45715f; background:#dce9df; }
+#method-module .rxm-sim { margin-left:auto; font-size:11px; color:#536c5f; }
+#method-module .rxm-interaction-tip { margin:10px 3px 0; color:#536c5f; font-size:12px; line-height:1.5; }
+#method-module .rxm-panel { min-width:0; padding:clamp(20px,3.2vw,38px); align-self:center; }
+#method-module .rxm-title { margin:0; font-family:inherit; color:var(--rxm-ink); font-size:clamp(20px,2.3vw,28px); font-weight:700; line-height:1.4; letter-spacing:-.03em; }
+#method-module .rxm-body { margin:12px 0 18px; color:#456052; font-size:15px; line-height:1.78; }
+#method-module .rxm-io { margin:0 0 20px; border-block:1px solid var(--rxm-line); padding:8px 0; }
+#method-module .rxm-io > div { display:grid; grid-template-columns:35px 1fr; gap:9px; align-items:baseline; margin:5px 0; }
+#method-module .rxm-io dt { font-size:12px; color:#547160; font-weight:650; }
+#method-module .rxm-io dd { margin:0; color:#314e40; font-size:14px; line-height:1.6; }
+#method-module .rxm-controls { display:flex; gap:8px; flex-wrap:wrap; }
+#method-module .rxm-controls button {
+  display:inline-flex; gap:7px; align-items:center; justify-content:center; min-height:42px; padding:8px 13px;
+  font-size:14px; font-weight:650; line-height:1.4; border-radius:5px; border:1px solid #c7d9ce;
+}
+#method-module .rxm-controls svg { width:16px; height:16px; flex:none; }
+#method-module .rxm-run { background:var(--rxm-green); color:white; border-color:var(--rxm-green) !important; }
+#method-module .rxm-run:not(:disabled):hover { background:#0d624b; }
+#method-module .rxm-run:disabled { opacity:.7; cursor:progress; }
+#method-module .rxm-swap { background:white; color:#385746; }
+#method-module .rxm-swap:hover { background:#f0f6f1; }
+#method-module .rxm-status { min-height:1.55em; margin:11px 0 0; color:#226747; font-size:13px; line-height:1.55; }
+@media(max-width:720px) {
+  #method-module .rxm-layout { grid-template-columns:minmax(0,1fr); }
+  #method-module .rxm-figure { border-right:0; border-bottom:1px solid var(--rxm-line); }
+  #method-module .rxm-stage { max-height:280px; }
+  #method-module .rxm-figure-head { margin-bottom:6px; }
+  #method-module .rxm-figure-foot { margin-top:7px; }
+  #method-module .rxm-panel { padding:20px; }
+}
+@media(max-width:400px) {
+  #method-module .rxm-tabs button { padding-inline:11px; }
+  #method-module .rxm-panel, #method-module .rxm-figure { padding:15px; }
+}

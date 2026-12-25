@@ -1,0 +1,13 @@
+﻿task,condition,states,baseline_success,augmented_success,net,gain_min,gain_max,loss_min,loss_max,source
+倒液体,Clean,25,3,18,15,15,18,0,3,https://arxiv.org/html/2612.10332v1
+倒液体,Random,25,1,12,11,11,12,0,1,https://arxiv.org/html/2612.10332v1
+叠积木,Clean,25,4,19,15,15,19,0,4,https://arxiv.org/html/2612.10332v1
+叠积木,Random,25,1,17,16,16,17,0,1,https://arxiv.org/html/2612.10332v1
+推动 T 形块,Clean,25,5,6,1,1,6,0,5,https://arxiv.org/html/2612.10332v1
+推动 T 形块,Random,25,3,4,1,1,4,0,3,https://arxiv.org/html/2612.10332v1
+叠碗,Clean,25,16,19,3,3,9,0,6,https://arxiv.org/html/2612.10332v1
+叠碗,Random,25,19,19,0,0,6,0,6,https://arxiv.org/html/2612.10332v1
+套娃排序,Clean,25,8,18,10,10,17,0,7,https://arxiv.org/html/2612.10332v1
+套娃排序,Random,25,4,11,7,7,11,0,4,https://arxiv.org/html/2612.10332v1
+做吐司,Clean,25,1,6,5,5,6,0,1,https://arxiv.org/html/2612.10332v1
+做吐司,Random,25,5,7,2,2,7,0,5,https://arxiv.org/html/2612.10332v1

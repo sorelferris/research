@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="870" viewBox="0 0 1100 870" lang="zh-CN" role="img" aria-labelledby="title desc">
+  <title id="title">RLinf 架构说明图</title>
+  <desc id="desc">以机械臂同步 PPO 为例。Runner 调用环境、策略推理和策略训练三个 WorkerGroup。Env 和 Rollout 交换观测与动作，Rollout 通过 Actor Channel 把轨迹交给 Actor，Actor 按间隔向 Rollout 同步权重。下方八卡混合部署示例中，采样时 GPU 0 到 3 运行环境、4 到 7 运行推理，更新时 Actor 使用全部八张卡。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="12" refX="8" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 1 9 6 0 11Z" fill="#2d4246"/></marker>
+    <marker id="ctrl" markerWidth="10" markerHeight="12" refX="8" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="m2 1 6 5-6 5" fill="none" stroke="#687b80" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <style>
+      text { font-family: "PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif; fill: #182c32; }
+      .en { font-family: "Helvetica Neue",Arial,"PingFang SC",sans-serif; }
+      .code { font-family: Menlo,Consolas,monospace; }
+      .secondary { fill:#516468; }
+      .control { stroke:#687b80; stroke-width:1.85; stroke-dasharray:5 5; fill:none; }
+      .transfer { stroke:#2d4246; stroke-width:2; fill:none; marker-end:url(#arrow); }
+      .role { font-size:26px; font-weight:700; }
+      .roleZh { font-size:21px; font-weight:600; }
+      .roleNote { font-size:16px; fill:#44575a; }
+      .edge { font-size:17px; font-weight:500; text-anchor:middle; }
+      .icon { fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+    </style>
+  </defs>
+  <rect width="1100" height="870" fill="#fbfaf6"/>
+
+  <text x="52" y="80" font-size="50" font-weight="700">RLinf 架构说明图</text>
+  <text x="54" y="118" font-size="20" class="secondary">以机械臂的同步 PPO 训练为例</text>
+  <g transform="translate(793 63)" font-size="16">
+    <path d="M0 0h34" class="control" marker-end="url(#ctrl)"/><text x="46" y="6">控制调用</text>
+    <path d="M137 0h34" class="transfer"/><text x="183" y="6">数据传输</text>
+  </g>
+
+  <rect x="52" y="151" width="996" height="82" rx="12" fill="#203b40"/>
+  <text x="80" y="202" class="en" font-size="34" font-weight="700" style="fill:#fff">Runner</text>
+  <path d="M237 172v40" stroke="#749095"/>
+  <text x="263" y="190" font-size="23" font-weight="600" style="fill:#fff">训练主循环</text>
+  <text x="263" y="215" font-size="16" style="fill:#d8e6e5">按阶段调用各 WorkerGroup</text>
+  <text x="1018" y="200" text-anchor="end" font-size="19" style="fill:#edf5f3">同步权重 → 采样 → 计算优势与更新策略</text>
+
+  <path d="M550 233v33M159 266h782" class="control"/>
+  <g class="control" marker-end="url(#ctrl)"><path d="M159 266v38"/><path d="M550 266v38"/><path d="M941 266v38"/></g>
+
+  <g transform="translate(52 308)">
+    <rect width="214" height="137" rx="12" fill="#deeeea" stroke="#b6d2c9"/>
+    <g transform="translate(20 19)" class="icon" stroke="#237263"><path d="m1 8 11-6 11 6v12l-11 6-11-6Z"/><path d="m1 8 11 6 11-6m-11 6v12"/></g>
+    <text x="58" y="45" class="role en">Env</text>
+    <text x="20" y="82" class="roleZh">机械臂环境</text>
+    <text x="20" y="113" class="roleNote">执行动作，反馈结果</text>
+  </g>
+  <g transform="translate(443 308)">
+    <rect width="214" height="137" rx="12" fill="#e2ebfa" stroke="#bccce5"/>
+    <g transform="translate(20 20)" class="icon" stroke="#3b6599"><circle cx="4" cy="13" r="3"/><circle cx="23" cy="4" r="3"/><circle cx="23" cy="22" r="3"/><path d="M7 13h3c5 0 2-9 10-9m-10 9c5 0 2 9 10 9"/></g>
+    <text x="58" y="45" class="role en">Rollout</text>
+    <text x="20" y="82" class="roleZh">策略推理</text>
+    <text x="20" y="113" class="roleNote">根据观测生成动作</text>
+  </g>
+  <g transform="translate(834 308)">
+    <rect width="214" height="137" rx="12" fill="#f5e8d6" stroke="#ddc9a8"/>
+    <g transform="translate(19 21)" class="icon" stroke="#8b5b1c"><path d="M1 4h8m6 0h10M1 13h15m6 0h3M1 22h4m6 0h14"/><circle cx="12" cy="4" r="3"/><circle cx="19" cy="13" r="3"/><circle cx="8" cy="22" r="3"/></g>
+    <text x="58" y="45" class="role en">Actor</text>
+    <text x="20" y="82" class="roleZh">策略训练</text>
+    <text x="20" y="113" class="roleNote">用轨迹更新策略参数</text>
+  </g>
+  <g class="transfer"><path d="M266 353H438"/><path d="M443 396H271"/><path d="M657 353H829"/><path d="M834 396H662"/></g>
+  <g class="edge"><text x="355" y="341">观测、奖励等</text><text x="355" y="423">机械臂动作</text><text x="745" y="341">采样轨迹</text><text x="745" y="423">同步策略权重</text></g>
+  <text x="53" y="480" font-size="17" class="secondary">观测、动作与轨迹经 Channel 传递。奖励可由环境给出，也可由独立的 Reward Worker 计算。</text>
+
+  <path d="M52 511h996" stroke="#bbc5c0"/>
+  <text x="52" y="558" font-size="32" font-weight="700">八卡混合部署</text>
+  <text x="1048" y="556" font-size="15" text-anchor="end" class="code secondary">cluster.component_placement</text>
+  <text x="54" y="592" font-size="18" class="secondary">Cluster 发现硬件资源，Placement 将上方的组件映射到具体设备。</text>
+  <g text-anchor="middle" font-size="16" class="code">
+    <text x="264" y="633">GPU 0</text><text x="368" y="633">GPU 1</text><text x="472" y="633">GPU 2</text><text x="576" y="633">GPU 3</text>
+    <text x="680" y="633">GPU 4</text><text x="784" y="633">GPU 5</text><text x="888" y="633">GPU 6</text><text x="992" y="633">GPU 7</text>
+  </g>
+  <text x="54" y="683" font-size="23" font-weight="600">采样阶段</text>
+  <text x="54" y="749" font-size="23" font-weight="600">更新阶段</text>
+  <rect x="212" y="650" width="411" height="49" rx="8" fill="#deeeea" stroke="#b6d2c9"/>
+  <rect x="633" y="650" width="411" height="49" rx="8" fill="#e2ebfa" stroke="#bccce5"/>
+  <rect x="212" y="716" width="832" height="49" rx="8" fill="#f5e8d6" stroke="#ddc9a8"/>
+  <g text-anchor="middle" font-size="20" font-weight="600">
+    <text x="418" y="682">Env · 并行仿真</text><text x="838" y="682">Rollout · 批量推理</text><text x="628" y="748">Actor · 使用全部 8 张 GPU 更新策略</text>
+  </g>
+  <path d="M52 802h996" stroke="#ccd3ce"/>
+  <text x="54" y="838" font-size="15" class="secondary">来源　RLinf 官方文档与 EmbodiedRunner 源码</text>
+  <g text-anchor="end" font-size="15" fill="#325f61">
+    <a href="https://rlinf.readthedocs.io/zh-cn/latest/rst_source/concepts/overview.html"><text x="809" y="838" text-decoration="underline">架构总览</text></a>
+    <a href="https://rlinf.readthedocs.io/zh-cn/latest/rst_source/concepts/execution_modes.html"><text x="924" y="838" text-decoration="underline">GPU 执行模式</text></a>
+    <a href="https://github.com/RLinf/RLinf/blob/main/rlinf/runners/embodied_runner.py"><text x="1047" y="838" text-decoration="underline">Runner 源码</text></a>
+  </g>
+</svg>

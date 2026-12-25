@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f8f9f6">
+<meta name="description" content="交互式真机机器人部署后学习手册。逐项比较真机实验，按工位筛选二十种方案，并用自己的班次记录比较新旧策略。">
+<title>真机持续学习 · 机器人部署后的强化学习与自适应</title>
+<link rel="stylesheet" href="fieldguide.css">
+<script defer src="catalog.js"></script>
+<script defer src="evidence.js"></script>
+<script defer src="pilot.js"></script>
+<script defer src="observations.js"></script>
+<script defer src="compare.js"></script>
+<script defer src="fieldguide.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">跳到正文</a>
+<header class="bar">
+ <div class="wrap bar-inner">
+  <a class="brand" href="#top" aria-label="真机学习手册 首页"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>真机学习手册</a>
+  <nav class="navlinks" aria-label="章节导航"><a href="#compare">新研究</a><a href="#loop">学习闭环</a><a href="#catalog">方案选型</a><a href="#evidence">真机证据</a><a href="#pilot">工位实践</a></nav>
+  <a class="report-link" id="report-file" href="assets/research-report.zip" download="真机持续学习研究报告-2026-12-12-含图.zip" title="下载 Markdown 调研报告及配图"><span class="file-mark" aria-hidden="true"></span>下载报告</a>
+ </div>
+</header>
+<main id="main">
+ <section class="intro">
+  <div class="wrap banner">
+   <div class="hero-copy">
+    <p class="date"><span>真机强化学习 · 研究报告</span><time datetime="2026-12-12">2026.12.12</time></p>
+    <h1>机器人上线后，<br>如何<span>继续学习</span>？</h1>
+    <p class="lead">机器人反复穿针、插管、换路线，哪些经验能让下一次做得更好？对照真机结果和人工投入，判断自己的工位该先试哪种方法。</p>
+    <div class="hero-actions"><a class="primary" href="#compare"><span class="start-icon" aria-hidden="true"></span>查看实验对照</a><a class="secondary" href="#catalog">按工位选方案</a></div>
+   </div>
+   <figure class="station">
+    <div class="station-img">
+     <img src="assets/workcells.jpg" width="1942" height="809" alt="两个装配工位由相机记录机械臂动作，操作员在近处通过控制器纠正操作。">
+     <div class="spots" aria-label="观察工位"><button class="spot" style="--x:18%;--y:63%" aria-pressed="true" aria-label="观察人工接管" data-spot="0"><span></span></button><button class="spot" style="--x:40%;--y:26%" aria-pressed="false" aria-label="观察现场记录" data-spot="1"><span></span></button><button class="spot" style="--x:88%;--y:52%" aria-pressed="false" aria-label="观察新版复测" data-spot="2"><span></span></button></div>
+    </div>
+    <figcaption><div class="spot-tabs" role="group" aria-label="工位观察点"><button type="button" data-spot="0" aria-pressed="true">人工接管</button><button type="button" data-spot="1" aria-pressed="false">现场记录</button><button type="button" data-spot="2" aria-pressed="false">新版复测</button></div><p id="spot-text" aria-live="polite">零件卡住时，操作员接管。记录接管的起止帧，才能找到真正需要纠正的动作。</p></figcaption>
+   </figure>
+  </div>
+ </section>
+ <div class="facts-band">
+  <div class="wrap facts">
+   <a href="#catalog"><b>20 <small>种</small></b><span>可按工位与反馈条件筛选的方案</span></a>
+   <a href="#compare" data-jump="0"><b>3 <span class="change">→</span> 10 <small>次</small></b><span>穿针 · 清空与保留回放，各测 16 次</span></a>
+   <a href="#compare" data-jump="8"><b>18 <small>/ 125 次</small></b><span>积木复位 · 重试后仍需人工的场景</span></a>
+  </div>
+ </div>
+ <section id="compare" class="chapter wrap">
+  <div class="section-head cmp-head"><div><h2>同一项任务，换个方法会怎样？</h2><p>选择实验，再切换条件。每张图只比较同一研究里的结果。</p></div>
+   <a class="csv-link" href="assets/measurements.csv" download="真机实验对照数据-2026-12-12.csv">导出实验数据 CSV</a></div>
+  <div class="cmp-grid">
+   <div id="cmp-sources" role="group" aria-label="研究主题"></div>
+   <article id="study" aria-labelledby="cmp-title">
+    <p class="cmp-label" id="cmp-label"></p><h3 id="cmp-title"></h3>
+    <p id="cmp-info"></p><div id="cmp-toggles" role="group" aria-label="选择实验条件"></div>
+    <div id="cmp-content" aria-live="polite" aria-atomic="true"></div>
+   </article>
+  </div>
+  <div class="boundaries"><h3>怎样判断机器人在现场学过？</h3>
+   <p>先看运行记录里是否有新版本，再看它改变了什么。</p>
+   <div class="boundary-grid">
+    <section><b>现场运行</b><h4>20 户家庭里的叠衣</h4><p>Sunday 公布的 99.8% 衡量任务时间中无需遥操作的比例。团队明确说明，部署时没有再训练。这个数字不能当作任务成功率。</p><a href="https://www.sunday.ai/blog/beta" target="_blank" rel="noopener">家庭测试报告</a></section>
+    <section><b>跨日改软件</b><h4>5 晚更新互动工具</h4><p>Jibo 每晚重演当天的互动，修改工具和控制程序。6 位参与者评分从 4.62 升至 5.33 分，满分 7 分，仍需排除熟悉效应。</p><a href="https://arxiv.org/html/2612.08766v2#S5" target="_blank" rel="noopener">Social Harness 研究</a></section>
+    <section><b>按周改策略</b><h4>14 个月办公楼分拣</h4><p>RLS 把现场约 3.25 万个回合与训练室数据共同用于迭代。要估计每周更新贡献，还需与同一时段的冻结策略比较。</p><a href="https://arxiv.org/html/2305.03270#S6.SS5" target="_blank" rel="noopener">RLS 部署记录</a></section>
+   </div>
+  </div>
+ </section>
+ <section id="loop" class="chapter wrap">
+  <div class="section-head"><h2>一次装盒失败，怎样改变下一次动作？</h2><p>切换三种方法，看同一个失败时刻会被记成什么，又怎样用于更新策略。</p></div>
+  <div class="loop-shell">
+   <div class="packing"><img loading="lazy" src="assets/packing.jpg" width="1774" height="887" alt="左侧零件斜卡在托盘内，右侧是另一次装配时对准开口的姿态。"><div class="frame-labels"><span>受阻姿态</span><span>可行姿态</span></div></div>
+   <div class="loop-content"><div class="loop-picks" role="group" aria-label="选择反馈方法"><button type="button" data-route="0" aria-pressed="true">HIL-SERL</button><button type="button" data-route="1" aria-pressed="false">TIDE</button><button type="button" data-route="2" aria-pressed="false">CEL</button></div>
+    <div id="route-detail" aria-live="polite"></div>
+   </div>
+  </div>
+  <p class="art-note">两幅工位插画均为 AI 生成的原理示意。方法细节与实验数字链接至作者原文。</p>
+  <details class="infra sample-log"><summary>现场怎样记一次接管？查看回合日志示例</summary><div>
+   <p>以下为教学示例。回合 A017 全程使用策略 v3。记录相机和控制器共用的时间戳，区分模型建议、实际执行动作、手动复位与任务完成。</p>
+   <dl class="log-lines">
+    <div><dt>00:04.2　策略执行</dt><dd>零件斜抵盒沿。保留关节状态、观测帧和模型发出的动作。</dd></div>
+    <div><dt>00:05.0　人工接管</dt><dd>继承当前姿态，记录控制权切换和操作员实际执行的纠正动作。</dd></div>
+    <div><dt>00:08.4　任务验收</dt><dd>工件通过质检，回合标为“接管后成功”。自主合格数不增加，复位另计时。</dd></div>
+   </dl>
+   <p>这样既能把恢复动作送入训练，也能在统计班次产出时排除这次人工完成。</p>
+  </div></details>
+ </section>
+ <section id="catalog" class="chapter shaded"><div class="wrap">
+  <div class="section-head"><h2>按工位条件选方案</h2><p>筛选现有硬件、反馈来源和复位条件，再查看原理、实测结果与可复用入口。</p></div>
+  <div id="catalog-app"></div>
+  <details class="infra"><summary>需要通用训练框架？查看 RLinf-USER</summary><div><p>它把机器人执行、采样、训练和权重同步拆开。异步 π₀ + HG-DAgger 的单次更新从 45.01 秒降至 7.90 秒，单回合采集从 45.07 秒降至 37.54 秒。这两组数衡量各环节耗时。</p><p>想在 Franka 上做 RL，可从官方插销示例开始，准备 RealSense、SpaceMouse、工位标定和示范，再运行异步 RLPD。</p><p><a href="https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/franka.html" target="_blank" rel="noopener">Franka 在线 RL 教程</a>　<a href="https://rlinf.readthedocs.io/en/latest/rst_source/resources/publications/rlinf_user.html" target="_blank" rel="noopener">系统实验与原表</a></p></div></details>
+ </div></section>
+ <section id="evidence" class="chapter wrap">
+  <div class="section-head"><h2>让真机实验回答三个问题</h2><p>取果成功了几次、练习中需要几次复位、人行道上多久接管一次。每张图都保留原实验的分母与对照。</p></div>
+  <div id="evidence-app"></div>
+ </section>
+ <section id="pilot" class="chapter shaded"><div class="wrap">
+  <div class="section-head"><h2>从 Franka 工位走到班次验收</h2><p>以 HIL-SERL 内存条插接为例。逐步检查硬件、示范和奖励，再用自己的班次数据比较冻结版与候选版。</p></div>
+  <div id="pilot-app"></div>
+ </div></section>
+ <noscript><p class="wrap nojs">交互讲解需要启用 JavaScript。<a href="#report-file">前往页首下载报告</a>，可离线阅读全部方案。</p></noscript>
+</main>
+<footer><div class="wrap foot"><div><strong>真机学习手册</strong><p>2026 年 12 月 12 日更新 · 图表依据原始研究重绘，班次算例使用示例数据。</p></div><a href="#top">回到页首</a></div></footer>
+</body></html>

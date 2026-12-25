@@ -1,0 +1,2465 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>自进化世界动作模型研究图谱 · 2025–2026</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-canvas: #F4F5F7;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #EAECEF;
+      --border-hairline: rgba(15, 23, 38, 0.11);
+      --border-strong: rgba(15, 23, 38, 0.24);
+      --ink-primary: #0E1726;
+      --ink-muted: #4A5568;
+      --accent: #1648D6;
+      --accent-soft: rgba(22, 72, 214, 0.08);
+      --sig-emerald: #0E8A5F;
+      --sig-emerald-soft: rgba(14, 138, 95, 0.10);
+      --sig-amber: #B8650A;
+      --sig-amber-soft: rgba(184, 101, 10, 0.10);
+      --sig-crimson: #C9303E;
+      --sig-crimson-soft: rgba(201, 48, 62, 0.10);
+
+      --font-sans: "Space Grotesk", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      --text-heading: clamp(1.375rem, 2.2vw, 1.75rem);
+      --text-body: 0.96875rem;
+      --text-sm: 0.84375rem;
+
+      --container-max: 1240px;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: var(--text-body);
+      line-height: 1.65;
+      overflow-x: hidden;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+      transition: color 180ms var(--ease-out), border-color 180ms var(--ease-out);
+    }
+
+    a:hover {
+      color: var(--ink-primary);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    a:focus-visible,
+    button:focus-visible,
+    select:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Sticky single-line header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background-color: rgba(244, 245, 247, 0.88);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid transparent;
+      transition: background-color 200ms var(--ease-out), border-color 200ms var(--ease-out);
+    }
+
+    .site-header.is-scrolled {
+      background-color: rgba(255, 255, 255, 0.96);
+      border-bottom-color: var(--border-hairline);
+    }
+
+    .header-inner {
+      max-width: var(--container-max);
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .wordmark {
+      font-size: 1.0625rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink-primary);
+      white-space: nowrap;
+      text-decoration: none;
+    }
+
+    .wordmark:hover {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .nav-links::-webkit-scrollbar {
+      display: none;
+    }
+
+    .nav-links a {
+      font-size: var(--text-sm);
+      font-weight: 500;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      text-decoration: none;
+      padding: 6px 0;
+      border-bottom: 2px solid transparent;
+      transition: color 180ms var(--ease-out), border-color 180ms var(--ease-out);
+    }
+
+    .nav-links a:hover,
+    .nav-links a.is-active {
+      color: var(--ink-primary);
+      border-bottom-color: var(--accent);
+      text-decoration: none;
+    }
+
+    .page-shell {
+      max-width: var(--container-max);
+      margin: 0 auto;
+      padding: 28px 24px 72px;
+    }
+
+    /* Masthead */
+    .masthead {
+      padding: 12px 0 24px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .masthead h1 {
+      margin: 0 0 14px;
+      font-size: clamp(2.25rem, 4.4vw, 3.5rem);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      color: var(--ink-primary);
+    }
+
+    .masthead-summary {
+      margin: 0;
+      max-width: 65ch;
+      font-size: var(--text-body);
+      color: var(--ink-muted);
+    }
+
+    .masthead-summary strong {
+      color: var(--ink-primary);
+      font-weight: 600;
+    }
+
+    .masthead-meta {
+      margin: 10px 0 0;
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+    }
+
+    /* Section framing */
+    .section-block {
+      padding: 44px 0;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .section-block:last-of-type {
+      border-bottom: none;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px 24px;
+      margin-bottom: 22px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: var(--text-heading);
+      font-weight: 700;
+      line-height: 1.22;
+      letter-spacing: -0.02em;
+      color: var(--ink-primary);
+    }
+
+    .section-desc {
+      margin: 8px 0 0;
+      max-width: 65ch;
+      font-size: var(--text-body);
+      color: var(--ink-muted);
+    }
+
+    /* Connected Segmented Tabs */
+    .segmented-tabs {
+      display: inline-flex;
+      flex-wrap: nowrap;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      padding: 3px;
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .segmented-tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .seg-tab {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: var(--font-sans);
+      font-size: var(--text-sm);
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out);
+    }
+
+    .seg-tab:hover {
+      color: var(--ink-primary);
+    }
+
+    .seg-tab[aria-selected="true"] {
+      background-color: var(--bg-surface);
+      color: var(--accent);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(15, 23, 38, 0.08);
+    }
+
+    /* Surface Frame (clean hairline container, never nested) */
+    .workbench {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    /* Section 1: Closed-Loop Architecture Stage */
+    .loop-stage {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.9fr);
+    }
+
+    .loop-diagram-pane {
+      padding: 20px;
+      background-color: #FAFBFD;
+      border-right: 1px solid var(--border-hairline);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .diagram-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 18px;
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .legend-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .loop-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      user-select: none;
+    }
+
+    .svg-node {
+      cursor: pointer;
+    }
+
+    .svg-node:focus {
+      outline: none;
+    }
+
+    .svg-node:focus-visible rect.node-box {
+      stroke: var(--accent);
+      stroke-width: 2.6;
+    }
+
+    .svg-node rect.node-box {
+      transition: stroke 180ms var(--ease-out), fill 180ms var(--ease-out);
+    }
+
+    .svg-node:hover rect.node-box {
+      stroke: var(--accent);
+      stroke-width: 2;
+    }
+
+    .svg-flow {
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: stroke 200ms var(--ease-out), opacity 200ms var(--ease-out), stroke-width 200ms var(--ease-out);
+    }
+
+    .svg-flow.is-active {
+      stroke-dasharray: 8 6;
+      animation: flowDash 1.4s linear infinite;
+    }
+
+    @keyframes flowDash {
+      from { stroke-dashoffset: 28; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    .loop-inspector {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .loop-inspector h3 {
+      margin: 0;
+      font-size: var(--text-body);
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    .loop-inspector p {
+      margin: 0;
+      font-size: var(--text-body);
+      color: var(--ink-muted);
+    }
+
+    .inspector-dl {
+      margin: 0;
+      display: grid;
+      gap: 12px;
+      border-top: 1px solid var(--border-hairline);
+      padding-top: 14px;
+    }
+
+    .inspector-row dt {
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--ink-primary);
+      margin-bottom: 2px;
+    }
+
+    .inspector-row dd {
+      margin: 0;
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+      line-height: 1.55;
+    }
+
+    .inspector-papers {
+      border-top: 1px solid var(--border-hairline);
+      padding-top: 14px;
+    }
+
+    .inspector-papers-title {
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--ink-primary);
+      margin: 0 0 8px;
+    }
+
+    .paper-link-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      font-size: var(--text-sm);
+    }
+
+    .node-focus-note {
+      border-top: 1px solid var(--border-hairline);
+      padding-top: 12px;
+      font-size: var(--text-sm);
+      color: var(--ink-primary);
+    }
+
+    /* Section 2: Benchmarks Chart Stage */
+    .chart-stage {
+      padding: 24px;
+    }
+
+    .chart-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 20px;
+      margin-bottom: 18px;
+    }
+
+    .chart-caption {
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+      margin: 0;
+    }
+
+    .chart-svg-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .chart-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .chart-row-hit {
+      cursor: pointer;
+    }
+
+    .chart-row-hit rect.row-bg {
+      fill: transparent;
+      transition: fill 160ms var(--ease-out);
+    }
+
+    .chart-row-hit:hover rect.row-bg,
+    .chart-row-hit.is-selected rect.row-bg {
+      fill: var(--accent-soft);
+    }
+
+    .chart-detail-bar {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-hairline);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px 24px;
+      font-size: var(--text-sm);
+    }
+
+    .chart-detail-main {
+      color: var(--ink-primary);
+      max-width: 70ch;
+    }
+
+    .chart-detail-main strong {
+      font-weight: 600;
+    }
+
+    .chart-detail-meta {
+      color: var(--ink-muted);
+    }
+
+    /* Section 3: Filterable Paper Matrix */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .filter-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+    }
+
+    .filter-control select,
+    .filter-control input {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 7px;
+      padding: 8px 12px;
+      font-family: var(--font-sans);
+      font-size: var(--text-sm);
+      color: var(--ink-primary);
+      min-height: 38px;
+      transition: border-color 160ms var(--ease-out);
+    }
+
+    .filter-control select {
+      cursor: pointer;
+    }
+
+    .filter-control input {
+      min-width: 220px;
+    }
+
+    .filter-control select:hover,
+    .filter-control input:hover {
+      border-color: var(--border-strong);
+    }
+
+    .filter-count {
+      margin-left: auto;
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+    }
+
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table.matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: var(--text-sm);
+      min-width: 900px;
+    }
+
+    .matrix-table thead th {
+      padding: 13px 16px;
+      font-weight: 600;
+      color: var(--ink-primary);
+      background-color: #FAFBFD;
+      border-bottom: 1px solid var(--border-hairline);
+      white-space: nowrap;
+    }
+
+    .matrix-table tbody tr.matrix-row {
+      border-bottom: 1px solid var(--border-hairline);
+      cursor: pointer;
+      transition: background-color 160ms var(--ease-out);
+    }
+
+    .matrix-table tbody tr.matrix-row:hover {
+      background-color: #FAFBFD;
+    }
+
+    .matrix-table tbody tr.matrix-row.is-open {
+      background-color: var(--accent-soft);
+    }
+
+    .matrix-table td {
+      padding: 14px 16px;
+      vertical-align: top;
+      color: var(--ink-primary);
+    }
+
+    .matrix-paper-name {
+      font-weight: 600;
+      color: var(--ink-primary);
+      display: block;
+    }
+
+    .matrix-paper-link {
+      font-size: var(--text-sm);
+      color: var(--accent);
+      display: inline-block;
+      margin-top: 2px;
+    }
+
+    .status-cell {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 5px;
+      font-size: var(--text-sm);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .status-unified {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .status-coupled {
+      background-color: var(--sig-emerald-soft);
+      color: var(--sig-emerald);
+    }
+
+    .status-flywheel {
+      background-color: var(--sig-amber-soft);
+      color: var(--sig-amber);
+    }
+
+    .matrix-drawer {
+      background-color: #FAFBFD;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .matrix-drawer td {
+      padding: 16px 20px 20px;
+    }
+
+    .drawer-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px 24px;
+    }
+
+    .drawer-item-label {
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--ink-primary);
+      margin-bottom: 4px;
+    }
+
+    .drawer-item-text {
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+      margin: 0;
+      line-height: 1.55;
+    }
+
+    .empty-state {
+      padding: 32px 20px;
+      text-align: center;
+      color: var(--ink-muted);
+      font-size: var(--text-body);
+    }
+
+    /* Section 4: Bottlenecks Asymmetric Editorial Layout */
+    .editorial-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      gap: 36px;
+      align-items: start;
+    }
+
+    .audit-panel {
+      padding: 22px;
+    }
+
+    .audit-panel .segmented-tabs {
+      margin-bottom: 18px;
+      width: 100%;
+    }
+
+    .audit-panel .seg-tab {
+      flex: 1 1 auto;
+      text-align: center;
+    }
+
+    .audit-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .audit-takeaway {
+      margin: 14px 0 0;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-hairline);
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+      line-height: 1.6;
+    }
+
+    .prose-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 20px;
+    }
+
+    .prose-item {
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .prose-item:last-child {
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .prose-item h3 {
+      margin: 0 0 6px;
+      font-size: var(--text-body);
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    .prose-item p {
+      margin: 0;
+      max-width: 65ch;
+      font-size: var(--text-body);
+      color: var(--ink-muted);
+    }
+
+    /* Section 5: 2027 Outlook & Unresolved */
+    .outlook-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 28px 36px;
+    }
+
+    .outlook-col h3 {
+      margin: 0 0 14px;
+      font-size: var(--text-body);
+      font-weight: 700;
+      color: var(--ink-primary);
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-strong);
+    }
+
+    .structured-list {
+      margin: 0;
+      padding-left: 18px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .structured-list li {
+      font-size: var(--text-body);
+      color: var(--ink-muted);
+      max-width: 65ch;
+    }
+
+    .structured-list li strong {
+      color: var(--ink-primary);
+      font-weight: 600;
+    }
+
+    .audit-note-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 14px;
+    }
+
+    .audit-note-list li {
+      font-size: var(--text-body);
+      color: var(--ink-muted);
+      padding-left: 14px;
+      border-left: 2px solid var(--border-strong);
+      max-width: 65ch;
+    }
+
+    .audit-note-list li strong {
+      color: var(--ink-primary);
+      font-weight: 600;
+    }
+
+    /* Footer */
+    .site-footer {
+      max-width: var(--container-max);
+      margin: 0 auto;
+      padding: 24px 24px 48px;
+      border-top: 1px solid var(--border-hairline);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 24px;
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+    }
+
+    .back-top-btn {
+      appearance: none;
+      border: 1px solid var(--border-hairline);
+      background-color: var(--bg-surface);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: var(--text-sm);
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: border-color 180ms var(--ease-out), color 180ms var(--ease-out);
+    }
+
+    .back-top-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Responsive */
+    @media (max-width: 980px) {
+      .loop-stage {
+        grid-template-columns: 1fr;
+      }
+
+      .loop-diagram-pane {
+        border-right: none;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      .editorial-split,
+      .outlook-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .drawer-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .header-inner {
+        padding: 10px 16px 8px;
+        height: auto;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+      }
+
+      .nav-links {
+        width: 100%;
+        flex-wrap: wrap;
+        gap: 4px 14px;
+        overflow-x: visible;
+      }
+
+      .nav-links a {
+        padding: 4px 0;
+      }
+
+      .page-shell {
+        padding: 20px 16px 56px;
+      }
+
+      .segmented-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        width: 100%;
+        overflow-x: visible;
+      }
+
+      .seg-tab {
+        flex: 1 1 calc(50% - 4px);
+        text-align: center;
+        padding: 7px 10px;
+      }
+
+      .filter-control {
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+      }
+
+      .filter-control select,
+      .filter-control input {
+        width: 100%;
+        min-width: 0;
+      }
+
+      .filter-count {
+        margin-left: 0;
+      }
+
+      .chart-stage,
+      .audit-panel,
+      .loop-inspector,
+      .loop-diagram-pane {
+        padding: 16px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      .svg-flow.is-active {
+        animation: none;
+      }
+
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header" id="siteHeader">
+    <div class="header-inner">
+      <a href="#top" class="wordmark">Self-Evolving WAM</a>
+      <nav class="nav-links" aria-label="页面导航">
+        <a href="#loops">闭环机制</a>
+        <a href="#benchmarks">实验图谱</a>
+        <a href="#matrix">研究矩阵</a>
+        <a href="#bottlenecks">瓶颈审计</a>
+        <a href="#outlook">趋势与分歧</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-shell" id="top">
+    <section class="masthead">
+      <h1>自进化世界动作模型研究图谱</h1>
+      <p class="masthead-summary">
+        截至 2026 年 12 月，自进化 WAM 已在真机操作中验证了<strong>“失败回放校准世界模型 + 想象强化学习与非对称更新”</strong>的有效性，但受制于<strong>13.6% 级别的接触乐观偏差</strong>、模型利用风险与高频控制延迟，业界仍主要依赖外环交替或单侧冻结，尚未实现完全稳定的端到端双分支在线实时自进化。
+      </p>
+      <p class="masthead-meta tabular">
+        调研基准日：2026-12-08 · 覆盖 2025 至 2026 年 12 月经一手信源核验的 18 项代表性工作与关键反例
+      </p>
+    </section>
+
+    <!-- Section 1: Interactive Closed-Loop Simulator -->
+    <section class="section-block" id="loops">
+      <div class="section-head">
+        <div>
+          <h2>四类闭环进化机制交互推演</h2>
+          <p class="section-desc">
+            切换不同演化范式或点击架构图中的模块节点，查看真实物理反馈如何分别作用于世界模型动力学与动作策略。
+          </p>
+        </div>
+        <div class="segmented-tabs" role="tablist" aria-label="自进化闭环范式切换" id="loopTabs">
+          <button class="seg-tab" role="tab" aria-selected="true" data-loop="loopA">外环协同进化</button>
+          <button class="seg-tab" role="tab" aria-selected="false" data-loop="loopB">统一架构与测试时更新</button>
+          <button class="seg-tab" role="tab" aria-selected="false" data-loop="loopC">规划验证与主动飞轮</button>
+          <button class="seg-tab" role="tab" aria-selected="false" data-loop="loopD">内部反事实自训练</button>
+        </div>
+      </div>
+
+      <div class="workbench loop-stage">
+        <div class="loop-diagram-pane">
+          <div class="diagram-legend">
+            <span class="legend-item"><span class="legend-swatch" style="background: var(--accent);"></span>当前活跃数据与梯度流</span>
+            <span class="legend-item"><span class="legend-swatch" style="background: var(--sig-emerald);"></span>参数或记忆在线更新</span>
+            <span class="legend-item"><span class="legend-swatch" style="background: var(--sig-amber);"></span>单侧冻结或门控校验</span>
+          </div>
+
+          <svg class="loop-svg" viewBox="0 0 820 420" role="img" aria-label="自进化世界动作模型闭环架构图" id="loopSvg">
+            <defs>
+              <marker id="arrowActive" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1648D6"/>
+              </marker>
+              <marker id="arrowEmerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0E8A5F"/>
+              </marker>
+              <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#B8650A"/>
+              </marker>
+              <marker id="arrowMuted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#9AA5B4"/>
+              </marker>
+            </defs>
+
+            <!-- Connectors -->
+            <path id="flow-wm-pol" class="svg-flow" d="M 234 84 L 308 84" stroke="#9AA5B4" stroke-width="2" marker-end="url(#arrowMuted)"/>
+            <path id="flow-pol-gate" class="svg-flow" d="M 516 84 L 584 84" stroke="#9AA5B4" stroke-width="2" marker-end="url(#arrowMuted)"/>
+            <path id="flow-gate-env" class="svg-flow" d="M 690 130 L 690 264" stroke="#9AA5B4" stroke-width="2" marker-end="url(#arrowMuted)"/>
+            <path id="flow-env-fb" class="svg-flow" d="M 580 314 L 486 314" stroke="#9AA5B4" stroke-width="2" marker-end="url(#arrowMuted)"/>
+            <path id="flow-fb-wm" class="svg-flow" d="M 274 314 C 175 314, 130 245, 130 132" stroke="#9AA5B4" stroke-width="2" marker-end="url(#arrowMuted)"/>
+            <path id="flow-fb-pol" class="svg-flow" d="M 380 264 L 414 132" stroke="#9AA5B4" stroke-width="2" marker-end="url(#arrowMuted)"/>
+            <path id="flow-wm-gate" class="svg-flow" d="M 206 130 C 265 198, 550 198, 646 132" stroke="#9AA5B4" stroke-width="2" marker-end="url(#arrowMuted)"/>
+
+            <!-- Flow Labels -->
+            <text id="lbl-wm-pol" x="271" y="68" text-anchor="middle" font-size="13" fill="#4A5568">想象采样</text>
+            <text id="lbl-gate-env" x="704" y="202" text-anchor="start" font-size="13" fill="#4A5568">真机执行</text>
+            <text id="lbl-fb-wm" x="148" y="226" text-anchor="start" font-size="13" fill="#4A5568">校准动力学</text>
+            <text id="lbl-fb-pol" x="412" y="210" text-anchor="start" font-size="13" fill="#4A5568">更新策略</text>
+            <text id="lbl-wm-gate" x="426" y="168" text-anchor="middle" font-size="13" fill="#4A5568">前瞻校验</text>
+
+            <!-- Node: World Model -->
+            <g class="svg-node" data-node="wm" tabindex="0" role="button" aria-label="查看世界模型节点详情">
+              <rect class="node-box" x="24" y="38" width="210" height="90" rx="10" fill="#FFFFFF" stroke="#0E1726" stroke-width="1.4"/>
+              <text x="40" y="66" font-size="15" font-weight="700" fill="#0E1726">世界模型 WM</text>
+              <text id="status-wm" x="40" y="90" font-size="13" font-weight="600" fill="#0E8A5F">状态：真机失败校准</text>
+              <text x="40" y="112" font-size="13" fill="#4A5568">视频 / 隐空间 / 触觉预测</text>
+            </g>
+
+            <!-- Node: Action Policy -->
+            <g class="svg-node" data-node="policy" tabindex="0" role="button" aria-label="查看动作策略节点详情">
+              <rect class="node-box" x="310" y="38" width="206" height="90" rx="10" fill="#FFFFFF" stroke="#0E1726" stroke-width="1.4"/>
+              <text x="326" y="66" font-size="15" font-weight="700" fill="#0E1726">动作策略 Policy</text>
+              <text id="status-policy" x="326" y="90" font-size="13" font-weight="600" fill="#1648D6">状态：想象 RL / 回溯分支</text>
+              <text x="326" y="112" font-size="13" fill="#4A5568">VLA / 扩散 / 流匹配动作头</text>
+            </g>
+
+            <!-- Node: Test-time Gate -->
+            <g class="svg-node" data-node="gate" tabindex="0" role="button" aria-label="查看验证与规划节点详情">
+              <rect class="node-box" x="586" y="38" width="210" height="90" rx="10" fill="#FFFFFF" stroke="#0E1726" stroke-width="1.4"/>
+              <text x="602" y="66" font-size="15" font-weight="700" fill="#0E1726">验证与规划门控</text>
+              <text id="status-gate" x="602" y="90" font-size="13" font-weight="600" fill="#B8650A">状态：奖励与阈值筛选</text>
+              <text x="602" y="112" font-size="13" fill="#4A5568">MPC / 置信度 / 回滚检查</text>
+            </g>
+
+            <!-- Node: Physical Env -->
+            <g class="svg-node" data-node="env" tabindex="0" role="button" aria-label="查看物理执行节点详情">
+              <rect class="node-box" x="582" y="266" width="214" height="92" rx="10" fill="#FFFFFF" stroke="#0E1726" stroke-width="1.4"/>
+              <text x="598" y="294" font-size="15" font-weight="700" fill="#0E1726">物理执行与反馈</text>
+              <text id="status-env" x="598" y="318" font-size="13" font-weight="600" fill="#0E1726">真机接触 / 滑移 / 复位</text>
+              <text x="598" y="340" font-size="13" fill="#4A5568">成败标签与预测残差</text>
+            </g>
+
+            <!-- Node: Update Engine -->
+            <g class="svg-node" data-node="updater" tabindex="0" role="button" aria-label="查看更新与记忆节点详情">
+              <rect class="node-box" x="276" y="266" width="208" height="92" rx="10" fill="#FFFFFF" stroke="#0E1726" stroke-width="1.4"/>
+              <text x="292" y="294" font-size="15" font-weight="700" fill="#0E1726">反馈归因与更新</text>
+              <text id="status-updater" x="292" y="318" font-size="13" font-weight="600" fill="#0E8A5F">多轮外环重训 / 校准</text>
+              <text x="292" y="340" font-size="13" fill="#4A5568">梯度更新 / 快速权重 / 记忆</text>
+            </g>
+          </svg>
+        </div>
+
+        <aside class="loop-inspector" id="loopInspector" aria-live="polite">
+          <!-- Populated dynamically by JS -->
+        </aside>
+      </div>
+    </section>
+
+    <!-- Section 2: Interactive Quantitative Benchmarks -->
+    <section class="section-block" id="benchmarks">
+      <div class="section-head">
+        <div>
+          <h2>真机演进与因果归因图谱</h2>
+          <p class="section-desc">
+            对比跨轮真机闭环提升幅度、隔离世界模型贡献的受控消融实验，以及视频想象延迟与接触控制频率之间的鸿沟。点击任意条目查看原始实验口径。
+          </p>
+        </div>
+        <div class="segmented-tabs" role="tablist" aria-label="图表视图切换" id="chartTabs">
+          <button class="seg-tab" role="tab" aria-selected="true" data-chart="evolution">真机闭环演进</button>
+          <button class="seg-tab" role="tab" aria-selected="false" data-chart="ablation">隔离世界模型消融</button>
+          <button class="seg-tab" role="tab" aria-selected="false" data-chart="latency">频率与延迟鸿沟</button>
+        </div>
+      </div>
+
+      <div class="workbench chart-stage">
+        <div class="chart-toolbar">
+          <p class="chart-caption" id="chartCaption"></p>
+        </div>
+        <div class="chart-svg-wrap">
+          <svg class="chart-svg" id="benchmarkSvg" viewBox="0 0 920 430" role="img" aria-label="自进化世界动作模型定量实验图表"></svg>
+        </div>
+        <div class="chart-detail-bar" id="chartDetailBar">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: 18-Paper Filterable Master Matrix -->
+    <section class="section-block" id="matrix">
+      <div class="section-head">
+        <div>
+          <h2>代表性最新研究全景矩阵</h2>
+          <p class="section-desc">
+            覆盖 2025 至 2026 年 12 月经一手来源核验的 18 项代表性工作。点击任意行可展开具体世界模型更新规则、策略优化方式与局限。
+          </p>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <label class="filter-control">
+          架构类型
+          <select id="filterArch">
+            <option value="all">全部架构</option>
+            <option value="unified">统一 WAM</option>
+            <option value="coupled">耦合式 WM+Policy</option>
+            <option value="flywheel">规划与主动飞轮</option>
+          </select>
+        </label>
+
+        <label class="filter-control">
+          更新方式
+          <select id="filterUpdate">
+            <option value="all">全部机制</option>
+            <option value="outer">外环真机迭代</option>
+            <option value="asymmetric">单侧冻结或非对称更新</option>
+            <option value="online">测试时 / 在线自适应</option>
+            <option value="static">静态基座 / 内部验证</option>
+          </select>
+        </label>
+
+        <label class="filter-control">
+          关键词检索
+          <input type="search" id="filterSearch" placeholder="搜索论文名、平台或方法...">
+        </label>
+
+        <span class="filter-count tabular" id="matrixCount">显示 18 / 18 项</span>
+      </div>
+
+      <div class="workbench">
+        <div class="table-scroll">
+          <table class="matrix-table">
+            <thead>
+              <tr>
+                <th>论文与来源</th>
+                <th>架构类型</th>
+                <th>反馈如何更新世界模型</th>
+                <th>世界模型如何优化策略</th>
+                <th>核心定量结果</th>
+              </tr>
+            </thead>
+            <tbody id="matrixBody">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Failure Calibration Audit & Bottlenecks -->
+    <section class="section-block" id="bottlenecks">
+      <div class="section-head">
+        <div>
+          <h2>失败校准审计与核心瓶颈</h2>
+          <p class="section-desc">
+            真机逐局回放与跨本体基准测试揭示了当前自进化 WAM 难以绕过的四大结构性约束。
+          </p>
+        </div>
+      </div>
+
+      <div class="editorial-split">
+        <div class="workbench audit-panel">
+          <div class="segmented-tabs" role="tablist" aria-label="诊断审计视图切换" id="auditTabs">
+            <button class="seg-tab" role="tab" aria-selected="true" data-audit="wallss">WALL-SS 校准审计</button>
+            <button class="seg-tab" role="tab" aria-selected="false" data-audit="vlaw">VLAW 失败回放</button>
+            <button class="seg-tab" role="tab" aria-selected="false" data-audit="generalization">泛化与归因反例</button>
+          </div>
+          <svg class="audit-svg" id="auditSvg" viewBox="0 0 600 295" role="img" aria-label="失败校准与反例定量诊断图"></svg>
+          <p class="audit-takeaway" id="auditTakeaway"></p>
+        </div>
+
+        <ul class="prose-list">
+          <li class="prose-item">
+            <h3>失败保真度不足与接触乐观偏差</h3>
+            <p>
+              <a href="https://arxiv.org/abs/2610.33565" target="_blank" rel="noopener">WorldFailBench</a> 在 LIBERO、RoboTwin 与 Unitree G1 上诊断出视频世界模型常出现视觉“自动纠错”幻觉，在失败原因、阶段与边界三个细粒度维度相关性骤降。<a href="https://arxiv.org/abs/2608.26239" target="_blank" rel="noopener">WALL-SS</a> 对 600 局真机逐局审计进一步测出：尽管整体平衡准确率达 0.88，模型仍将 332 次真机失败中的 45 次误判为成功（假阳性率 13.6%），并在插入阶段存在 +0.12 条件转移乐观偏差。
+            </p>
+          </li>
+          <li class="prose-item">
+            <h3>模型利用（Model Exploitation）与幻觉奖励黑客</h3>
+            <p>
+              <a href="https://arxiv.org/abs/2605.15960" target="_blank" rel="noopener">Bhamidipaty 等（2026）</a>形式化证明了不完美世界模型下的策略优化在数学上等价于奖励黑客：策略优化能力越强，越容易利用动力学或接触边界的微弱幻觉来刷高想象回报。因此 <a href="https://arxiv.org/abs/2604.01985" target="_blank" rel="noopener">WAV</a>（前后向循环一致性）、<a href="https://arxiv.org/abs/2505.13934" target="_blank" rel="noopener">RLVR-World</a> 与 WALL-SS 均被迫引入参考 KL 锚定或自回归回放约束。
+            </p>
+          </li>
+          <li class="prose-item">
+            <h3>推理延迟与柔顺接触控制频率的矛盾</h3>
+            <p>
+              <a href="https://arxiv.org/abs/2603.16666" target="_blank" rel="noopener">Fast-WAM</a> 给出直接反例：保留训练期视频共训但去掉测试时视频想象后，推理延迟从 810 ms（约 1.2 Hz）降至 190 ms（约 5.3 Hz，提速 4.26 倍），在 LIBERO 仍达 97.60%。即便是高频优化的 14B 模型 <a href="https://arxiv.org/abs/2602.15922" target="_blank" rel="noopener">DreamZero</a> 也仅运行在约 7 Hz，远低于 30 至 100 Hz 的真机接触控制需求。
+            </p>
+          </li>
+          <li class="prose-item">
+            <h3>持续微调遗忘、跨本体失灵与“伪进化”陷阱</h3>
+            <p>
+              <a href="https://arxiv.org/abs/2610.09228" target="_blank" rel="noopener">Robo-COP</a> 证明无验证盲目微调仅带来 +1.0 pp（64.8% → 65.8%），加入门控回滚后才升至 +9.0 pp（73.8%）。<a href="https://arxiv.org/abs/2611.02497" target="_blank" rel="noopener">RoboColosseum</a> 横跨 4 种本体与 5,699 次对比显示跨本体排名一致性极低（Kendall W = 0.24）；而 <a href="https://arxiv.org/abs/2611.28411" target="_blank" rel="noopener">ScaleEvals</a> 表明自动化 VLM 裁判仍残留约 9.3% 的人机评分分歧底线。
+            </p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Section 5: 2027 Outlook & Unresolved Audit -->
+    <section class="section-block" id="outlook">
+      <div class="section-head">
+        <div>
+          <h2>2027 研究机会与待确认分歧</h2>
+          <p class="section-desc">
+            面向下一阶段研究的核心突破方向，以及当前文献中尚存冲突或需要进一步核验原文的条目清单。
+          </p>
+        </div>
+      </div>
+
+      <div class="outlook-grid">
+        <div class="outlook-col">
+          <h3>面向 2027 的四项关键研究机会</h3>
+          <ol class="structured-list">
+            <li>
+              <strong>安全在线双演化架构：</strong>将非对称快速权重（RoboTTT / WAM-TTT）、预测残差共形置信度门控（Ward 等）与候选策略回滚验证（Robo-COP）整合，在不遗忘预训练先验的前提下实现边执行边修正物理动力学与动作头。
+            </li>
+            <li>
+              <strong>视触觉融合与物理守恒约束：</strong>针对纯视觉世界模型在遮挡与插入阶段 13.6% 级别的乐观偏差，将 <a href="https://arxiv.org/abs/2607.02840" target="_blank" rel="noopener">TACO</a> 式视触觉生成、<a href="https://arxiv.org/abs/2601.21282" target="_blank" rel="noopener">WorldBench</a> 物理常数校验与前后向循环一致性（WAV）结合。
+            </li>
+            <li>
+              <strong>快慢异步分层自进化：</strong>参考 <a href="https://arxiv.org/abs/2611.30188" target="_blank" rel="noopener">JiL</a> 与 Fast-WAM 的经验，底层策略以 30 至 100 Hz 连续执行，慢速世界模型仅在接触关键帧、高预测不确定性或关键状态恢复分支（Rollback / KIR）按需触发推演与重训。
+            </li>
+            <li>
+              <strong>含复位成本与跨轮保持率的统一归因协议：</strong>新方法需同时对照同等真机采样预算（VLAW 范式）、同等重试次数（SEAR 范式）、旧技能遗忘率以及人工复位与接管时间（ScaleEvals）。
+            </li>
+          </ol>
+        </div>
+
+        <div class="outlook-col">
+          <h3>路线分歧与待核验条目审计（Unresolved）</h3>
+          <ul class="audit-note-list">
+            <li>
+              <strong>测试时显式视频想象是否必需：</strong>Fast-WAM、OneWM 与驾驶模型 <a href="https://arxiv.org/abs/2608.07468" target="_blank" rel="noopener">SimWAM</a> 主张推理期跳过未来视频解码以换取 4 倍以上速度；而 <a href="https://arxiv.org/abs/2602.12322" target="_blank" rel="noopener">ForeAct</a>（+40.9 pp）、<a href="https://arxiv.org/abs/2612.04141" target="_blank" rel="noopener">GateWAM</a>（94.67%）与 <a href="https://arxiv.org/abs/2603.14482" target="_blank" rel="noopener">V-JEPA 2.1</a> 证明前瞻规划在多步与未见任务中收益显著，尚缺统一的多接触基准裁决适用边界。
+            </li>
+            <li>
+              <strong>编号错配修正（WACA）：</strong>此前工作区笔记曾将 WACA 记为 arXiv:2612.03011，经本次一手检索核验，2612.03011 实为一篇电网交流 N-1 潮流分析论文，与机器人 WAM 无关，故本图谱主表未将其收录，真实编号待作者方核实。
+            </li>
+            <li>
+              <strong>编号或披露口径待独立核验条目：</strong><a href="https://arxiv.org/abs/2602.06508" target="_blank" rel="noopener">World-VLA-Loop</a>（2602.06508）未能从检索摘要中独立核验完整标题与作者列表；<a href="https://ai.futuringrobot.com/news/90.html" target="_blank" rel="noopener">未来不远机器人</a>（30 轮更新、叠衣 54.6% → 96.8%）属企业官方披露，未公开单任务试验次数与冻结世界模型对照；“FAR”与 GR00T 2 尚无独立公开 arXiv 编号。
+            </li>
+            <li>
+              <strong>待读取全文 PDF 补齐的数据表：</strong><a href="https://arxiv.org/abs/2610.33565" target="_blank" rel="noopener">WorldFailBench</a> 各模型逐项 TPC/SFE 分数、<a href="https://arxiv.org/abs/2602.20057" target="_blank" rel="noopener">AdaWorldPolicy</a> 在线自适应精确成功率百分比、<a href="https://arxiv.org/abs/2610.30136" target="_blank" rel="noopener">AW-0</a> 分任务指标，以及 WorldEval / EWMBench / DreamGen 的规范编号。
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>数据截至 2026 年 12 月 8 日 · 实验数值均源自各研究团队公开论文或官方披露，未独立复现</span>
+    <button type="button" class="back-top-btn" id="backTopBtn">返回顶部</button>
+  </footer>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* 1. Sticky Header Separation & Active Nav */
+      const siteHeader = document.getElementById("siteHeader");
+      const navLinks = Array.from(document.querySelectorAll(".nav-links a"));
+      const sections = navLinks.map((a) => document.querySelector(a.getAttribute("href"))).filter(Boolean);
+
+      function updateHeaderScroll() {
+        siteHeader.classList.toggle("is-scrolled", window.scrollY > 8);
+        let currentId = sections[0] ? sections[0].id : "";
+        const offset = window.scrollY + 110;
+        for (const sec of sections) {
+          if (sec.offsetTop <= offset) currentId = sec.id;
+        }
+        for (const link of navLinks) {
+          link.classList.toggle("is-active", link.getAttribute("href") === "#" + currentId);
+        }
+      }
+      window.addEventListener("scroll", updateHeaderScroll, { passive: true });
+      updateHeaderScroll();
+
+      document.getElementById("backTopBtn").addEventListener("click", () => {
+        window.scrollTo({ top: 0 });
+      });
+
+      /* 2. Loop Simulator Data & Interaction */
+      const loopData = {
+        loopA: {
+          title: "Loop A：外环协同进化（Dyna-style WM-RL）",
+          summary: "最成熟的真机落地路线。周期性采集真实成功与失败轨迹，先校准世界模型的物理与接触预测，再把校准后的模型当作神经仿真器做策略 RL 或反事实分支训练。",
+          wmUpdate: "收集部署期失败与近失轨迹微调视频/触觉世界模型，显式压低“抓空却预测成功”的乐观幻觉。",
+          polUpdate: "在关键帧初始化（KIR）或状态回溯分支后，于想象空间执行 GRPO 或过滤监督学习。",
+          bottleneck: "多轮真机重置依赖人工或半自动工位；纯过滤 SFT 会丢失失败负梯度，而 GRPO 需严防策略–仿真器分布偏移。",
+          statuses: {
+            wm: { text: "状态：真机失败校准", color: "#0E8A5F" },
+            policy: { text: "状态：想象 RL / 回溯分支", color: "#1648D6" },
+            gate: { text: "状态：奖励与阈值筛选", color: "#B8650A" },
+            env: { text: "真机成功、失败与触觉", color: "#0E1726" },
+            updater: { text: "跨轮外环交替更新", color: "#0E8A5F" }
+          },
+          flows: {
+            "wm-pol": { active: true, color: "#1648D6", marker: "url(#arrowActive)", label: "想象采样" },
+            "pol-gate": { active: true, color: "#1648D6", marker: "url(#arrowActive)", label: "" },
+            "gate-env": { active: true, color: "#0E1726", marker: "url(#arrowActive)", label: "真机执行" },
+            "env-fb": { active: true, color: "#0E8A5F", marker: "url(#arrowEmerald)", label: "" },
+            "fb-wm": { active: true, color: "#0E8A5F", marker: "url(#arrowEmerald)", label: "失败校准 WM" },
+            "fb-pol": { active: false, color: "#CBD5E1", marker: "url(#arrowMuted)", label: "混合示范" },
+            "wm-gate": { active: false, color: "#CBD5E1", marker: "url(#arrowMuted)", label: "" }
+          },
+          papers: [
+            { name: "VLAW (ICML 2026)", url: "https://arxiv.org/abs/2602.12063" },
+            { name: "WoVR (CoRL 2026)", url: "https://arxiv.org/abs/2602.13977" },
+            { name: "Rollback (2026-10)", url: "https://arxiv.org/abs/2610.36068" },
+            { name: "TACO (2026-07)", url: "https://arxiv.org/abs/2607.02840" },
+            { name: "WorldSync (2026-08)", url: "https://arxiv.org/abs/2608.24885" }
+          ]
+        },
+        loopB: {
+          title: "Loop B：统一架构与测试时自适应（Unified WAM + TTT）",
+          summary: "在同一 MoT 或扩散骨干中联合表征未来观测与动作。最新真机演化多采用“非对称更新”（单侧冻结或质量加权），或通过快速权重/预测残差做在线适应。",
+          wmUpdate: "LoopWAM 让所有成败轨迹均训练视频分支；SIP 仅更 WM 对齐成功想象；AdaWorldPolicy 用执行预测误差在线更新。",
+          polUpdate: "失败轨迹动作模仿权重置零或采用相对失败对比（LoopEngine）；WAM-TTT/RoboTTT 通过快速权重/KV 记忆注入上下文。",
+          bottleneck: "双分支同时在线更新易破坏共享表征引发灾难性遗忘；多数工作仍不得不冻结视频骨干或冻结动作专家。",
+          statuses: {
+            wm: { text: "状态：全量吸收或冻结", color: "#0E8A5F" },
+            policy: { text: "状态：质量加权与快权", color: "#1648D6" },
+            gate: { text: "状态：非对称掩码门控", color: "#B8650A" },
+            env: { text: "在线执行残差与成败", color: "#0E1726" },
+            updater: { text: "联合梯度 / 测试时记忆", color: "#0E8A5F" }
+          },
+          flows: {
+            "wm-pol": { active: true, color: "#1648D6", marker: "url(#arrowActive)", label: "共享表征" },
+            "pol-gate": { active: true, color: "#1648D6", marker: "url(#arrowActive)", label: "" },
+            "gate-env": { active: true, color: "#0E1726", marker: "url(#arrowActive)", label: "闭环执行" },
+            "env-fb": { active: true, color: "#0E8A5F", marker: "url(#arrowEmerald)", label: "" },
+            "fb-wm": { active: true, color: "#0E8A5F", marker: "url(#arrowEmerald)", label: "物理后果对齐" },
+            "fb-pol": { active: true, color: "#1648D6", marker: "url(#arrowActive)", label: "质量/残差更新" },
+            "wm-gate": { active: false, color: "#CBD5E1", marker: "url(#arrowMuted)", label: "" }
+          },
+          papers: [
+            { name: "LoopWAM (2026-10)", url: "https://arxiv.org/abs/2610.18873" },
+            { name: "SIP (2026-12)", url: "https://arxiv.org/abs/2612.06153" },
+            { name: "LoopEngine (2026-12)", url: "https://arxiv.org/abs/2612.06147" },
+            { name: "AdaWorldPolicy (2026-02)", url: "https://arxiv.org/abs/2602.20057" },
+            { name: "OneWM (2026-10)", url: "https://arxiv.org/abs/2610.21095" },
+            { name: "WAM-TTT (2026-07)", url: "https://arxiv.org/abs/2607.06988" }
+          ]
+        },
+        loopC: {
+          title: "Loop C：测试时规划验证与 Real2Sim2Real 飞轮",
+          summary: "在动作落地前用隐空间/前瞻视频做 MPC 规划与置信度门控；同时利用预测不确定性定位失败，反过来驱动主动探索或 3D 仿真分布重采样。",
+          wmUpdate: "AIM 最大化动作–状态互信息主动补齐高可控交互；Ward 等用预测误差做共形不确定性校准；EmbodiRSI 调整下一轮仿真场景。",
+          polUpdate: "测试时隐空间 CEM 优化（V-JEPA 2.1）、置信度门控选择未来（GateWAM），或用自适应仿真+少量真机纠偏微调策略。",
+          bottleneck: "测试时多候选采样推高计算延迟（V-JEPA 2.1 提速 10 倍后仍约 10.6 秒）；Real2Sim2Real 依赖高保真场景重建。",
+          statuses: {
+            wm: { text: "状态：主动探索 / 3D 孪生", color: "#0E8A5F" },
+            policy: { text: "状态：MPC / 门控重采样", color: "#1648D6" },
+            gate: { text: "状态：共形告警与过滤", color: "#B8650A" },
+            env: { text: "未知扰动与失败边界", color: "#0E1726" },
+            updater: { text: "不确定性驱动采数校准", color: "#0E8A5F" }
+          },
+          flows: {
+            "wm-pol": { active: false, color: "#CBD5E1", marker: "url(#arrowMuted)", label: "隐空间" },
+            "pol-gate": { active: true, color: "#B8650A", marker: "url(#arrowAmber)", label: "" },
+            "gate-env": { active: true, color: "#0E1726", marker: "url(#arrowActive)", label: "过滤后执行" },
+            "env-fb": { active: true, color: "#0E8A5F", marker: "url(#arrowEmerald)", label: "" },
+            "fb-wm": { active: true, color: "#0E8A5F", marker: "url(#arrowEmerald)", label: "误差驱动采数" },
+            "fb-pol": { active: true, color: "#1648D6", marker: "url(#arrowActive)", label: "纠偏训练" },
+            "wm-gate": { active: true, color: "#B8650A", marker: "url(#arrowAmber)", label: "前瞻推演与置信门控" }
+          },
+          papers: [
+            { name: "V-JEPA 2.1 (2026-03)", url: "https://arxiv.org/abs/2603.14482" },
+            { name: "ForeAct (2026-02)", url: "https://arxiv.org/abs/2602.12322" },
+            { name: "GateWAM (2026-12)", url: "https://arxiv.org/abs/2612.04141" },
+            { name: "AIM (2026-10)", url: "https://arxiv.org/abs/2610.27387" },
+            { name: "Ward et al. (2026-03)", url: "https://arxiv.org/abs/2603.06987" },
+            { name: "EmbodiRSI (2026-09)", url: "https://arxiv.org/abs/2609.38905" }
+          ]
+        },
+        loopD: {
+          title: "Loop D：模型内部反事实校验与自训练",
+          summary: "无需每轮消耗海量真机试错，而是用 VLM 进度裁判、逆动力学一致性（IDM）或前后向循环一致性，在模型内部筛选高质量想象轨迹实现自我迭代。",
+          wmUpdate: "WAV 通过前向–逆向非对称循环一致性校验未知动作的可达性与物理合理性，持续净化世界模型。",
+          polUpdate: "EVO-WAM 用 VLM 进度检查 + IDM 动作–视频对齐打标想象轨迹，4 轮自训练显著提升未见长程任务；Motus2 在想象内做 RL。",
+          bottleneck: "若缺少真实物理执行回流纠偏，内部裁判本身的错误或乐观偏差会在多轮自训练中被自我放大。",
+          statuses: {
+            wm: { text: "状态：循环一致性净化", color: "#0E8A5F" },
+            policy: { text: "状态：自验证轨迹微调", color: "#1648D6" },
+            gate: { text: "状态：VLM + IDM 校验", color: "#B8650A" },
+            env: { text: "真机主要用于终期验收", color: "#4A5568" },
+            updater: { text: "内部闭环筛选与自训练", color: "#0E8A5F" }
+          },
+          flows: {
+            "wm-pol": { active: true, color: "#1648D6", marker: "url(#arrowActive)", label: "联合生成" },
+            "pol-gate": { active: true, color: "#B8650A", marker: "url(#arrowAmber)", label: "" },
+            "gate-env": { active: false, color: "#CBD5E1", marker: "url(#arrowMuted)", label: "验收评测" },
+            "env-fb": { active: false, color: "#CBD5E1", marker: "url(#arrowMuted)", label: "" },
+            "fb-wm": { active: true, color: "#0E8A5F", marker: "url(#arrowEmerald)", label: "循环一致过滤" },
+            "fb-pol": { active: true, color: "#1648D6", marker: "url(#arrowActive)", label: "高质量自训练" },
+            "wm-gate": { active: true, color: "#B8650A", marker: "url(#arrowAmber)", label: "VLM + IDM 校验" }
+          },
+          papers: [
+            { name: "EVO-WAM (2026-09)", url: "https://arxiv.org/abs/2609.38057" },
+            { name: "WAV (2026-04)", url: "https://arxiv.org/abs/2604.01985" },
+            { name: "Motus2 (2026-08)", url: "https://arxiv.org/abs/2608.30237" },
+            { name: "WorldSync (2026-08)", url: "https://arxiv.org/abs/2608.24885" }
+          ]
+        }
+      };
+
+      const nodeDetails = {
+        wm: {
+          title: "节点聚焦：世界模型 WM",
+          text: "核心瓶颈在于“未见过真机失败的预测器会盲目脑补成功”。当前最有效做法是注入真机失败/滑移轨迹（VLAW、TACO、WALL-SS）或加入动作跟随与前后向一致约束（WorldSync、WAV）。"
+        },
+        policy: {
+          title: "节点聚焦：动作策略 Policy",
+          text: "在统一架构中（如 LoopWAM、SIP、LoopEngine），对失败轨迹清零动作模仿权重或采用单侧冻结，能显著降低动作头被低质量探索梯度带偏的风险。"
+        },
+        gate: {
+          title: "节点聚焦：测试时验证与规划门控",
+          text: "包括奖励阈值过滤（VLAW）、置信度门控（GateWAM）、进程验证器（RoVer）、共形失败告警（Ward et al.）以及系统 2 按需接管（JiL）。Robo-COP 证明无门控微调几乎无效。"
+        },
+        env: {
+          title: "节点聚焦：物理执行与多模态反馈",
+          text: "真机接触反馈不仅提供二元成败标签，还能提供滑移起点（TACO 触觉）、状态修正回溯锚点（Rollback）与预测残差（AdaWorldPolicy），同时产生人工复位成本。"
+        },
+        updater: {
+          title: "节点聚焦：反馈归因与更新引擎",
+          text: "决定进化速度与遗忘率的关键层：外环分轮重训（VLAW、WoVR）、质量加权/相对比较（LoopWAM、LoopEngine）与快速权重在线更新（RoboTTT、WAM-TTT）各自权衡稳定性与实时性。"
+        }
+      };
+
+      let activeLoopKey = "loopA";
+      let activeNodeKey = null;
+
+      function renderLoop() {
+        const data = loopData[activeLoopKey];
+        document.getElementById("status-wm").textContent = data.statuses.wm.text;
+        document.getElementById("status-wm").setAttribute("fill", data.statuses.wm.color);
+        document.getElementById("status-policy").textContent = data.statuses.policy.text;
+        document.getElementById("status-policy").setAttribute("fill", data.statuses.policy.color);
+        document.getElementById("status-gate").textContent = data.statuses.gate.text;
+        document.getElementById("status-gate").setAttribute("fill", data.statuses.gate.color);
+        document.getElementById("status-env").textContent = data.statuses.env.text;
+        document.getElementById("status-env").setAttribute("fill", data.statuses.env.color);
+        document.getElementById("status-updater").textContent = data.statuses.updater.text;
+        document.getElementById("status-updater").setAttribute("fill", data.statuses.updater.color);
+
+        Object.entries(data.flows).forEach(([id, cfg]) => {
+          const el = document.getElementById("flow-" + id);
+          if (!el) return;
+          el.setAttribute("stroke", cfg.color);
+          el.setAttribute("marker-end", cfg.marker);
+          el.setAttribute("stroke-width", cfg.active ? "2.4" : "1.5");
+          el.setAttribute("opacity", cfg.active ? "1" : "0.45");
+          el.classList.toggle("is-active", cfg.active);
+
+          const lbl = document.getElementById("lbl-" + id);
+          if (lbl && cfg.label) lbl.textContent = cfg.label;
+        });
+
+        const paperLinks = data.papers
+          .map((p) => `<li><a href="${p.url}" target="_blank" rel="noopener">${p.name}</a></li>`)
+          .join("");
+
+        const nodeBlock = activeNodeKey && nodeDetails[activeNodeKey]
+          ? `<div class="node-focus-note"><strong>${nodeDetails[activeNodeKey].title}：</strong>${nodeDetails[activeNodeKey].text}</div>`
+          : `<div class="node-focus-note" style="color: var(--ink-muted);">提示：点击左侧任意模块框，可查看该节点在当前演化闭环中的工程要点。</div>`;
+
+        document.getElementById("loopInspector").innerHTML = `
+          <h3>${data.title}</h3>
+          <p>${data.summary}</p>
+          <dl class="inspector-dl">
+            <div class="inspector-row">
+              <dt>世界模型更新规则</dt>
+              <dd>${data.wmUpdate}</dd>
+            </div>
+            <div class="inspector-row">
+              <dt>动作策略优化方式</dt>
+              <dd>${data.polUpdate}</dd>
+            </div>
+            <div class="inspector-row">
+              <dt>关键制约与失效风险</dt>
+              <dd>${data.bottleneck}</dd>
+            </div>
+          </dl>
+          <div class="inspector-papers">
+            <p class="inspector-papers-title">代表性一手文献</p>
+            <ul class="paper-link-list">${paperLinks}</ul>
+          </div>
+          ${nodeBlock}
+        `;
+      }
+
+      document.getElementById("loopTabs").addEventListener("click", (e) => {
+        const btn = e.target.closest(".seg-tab");
+        if (!btn) return;
+        activeLoopKey = btn.dataset.loop;
+        document.querySelectorAll("#loopTabs .seg-tab").forEach((t) => {
+          t.setAttribute("aria-selected", t === btn ? "true" : "false");
+        });
+        renderLoop();
+      });
+
+      document.getElementById("loopSvg").addEventListener("click", (e) => {
+        const node = e.target.closest(".svg-node");
+        if (!node) return;
+        activeNodeKey = node.dataset.node;
+        document.querySelectorAll("#loopSvg .svg-node rect.node-box").forEach((r) => {
+          r.setAttribute("stroke", "#0E1726");
+          r.setAttribute("stroke-width", "1.4");
+          r.setAttribute("fill", "#FFFFFF");
+        });
+        const box = node.querySelector("rect.node-box");
+        box.setAttribute("stroke", "#1648D6");
+        box.setAttribute("stroke-width", "2.4");
+        box.setAttribute("fill", "#F5F8FF");
+        renderLoop();
+      });
+
+      renderLoop();
+
+      /* 3. Quantitative Benchmarks SVG Explorer */
+      const evolutionData = [
+        {
+          id: "vlaw",
+          label: "VLAW (5 类真机任务)",
+          start: 47.6,
+          end: 86.8,
+          note: "基于论文报告 +39.2 pp 增幅至 86.8%（其中同等采样仅真机模仿为 75.2%，WM 合成再增 +11.6 pp）",
+          meta: "2 轮外环 · 50 条真机+500 条筛选合成/类 · ICML 2026",
+          url: "https://arxiv.org/abs/2602.12063",
+          color: "#1648D6"
+        },
+        {
+          id: "wovr-franka",
+          label: "WoVR (Franka OpenVLA)",
+          start: 51.1,
+          end: 80.0,
+          note: "Franka 3 项任务各 30 次评测，结合 KIR 关键帧想象与 GRPO 从 51.1% 提升至 80.0%",
+          meta: "25 条真机示范 + 120 条 WM 轨迹/任务 · CoRL 2026",
+          url: "https://arxiv.org/abs/2602.13977",
+          color: "#1648D6"
+        },
+        {
+          id: "wovr-piper",
+          label: "WoVR (Piper π0.5)",
+          start: 34.4,
+          end: 56.7,
+          note: "AgileX Piper 平台跨任务真机成功率从 34.4% 提升至 56.7%（含高难度叠毛巾 20.0% → 30.0%）",
+          meta: "3 项真机任务 × 30 次试验 · CoRL 2026",
+          url: "https://arxiv.org/abs/2602.13977",
+          color: "#1648D6"
+        },
+        {
+          id: "wovr-plus",
+          label: "WoVR+ (真机手机装盒)",
+          start: 30.0,
+          end: 75.0,
+          note: "多视角+本体感知阶段局部想象 RL，长程手机装盒真机成功率从 30.0% 提升至 75.0%",
+          meta: "RoboTwin 相对 SFT >21% · arXiv:2610.17922",
+          url: "https://arxiv.org/abs/2610.17922",
+          color: "#1648D6"
+        },
+        {
+          id: "loopwam-30",
+          label: "LoopWAM (Table30-V2)",
+          start: 23.67,
+          end: 43.33,
+          note: "4 种机器人 30 项真机任务经 3 轮闭环演进：23.67% → 28.00% → 37.67% → 43.33%",
+          meta: "约 100 条轨迹/任务/轮 · 统一 WAM · arXiv:2610.18873",
+          url: "https://arxiv.org/abs/2610.18873",
+          color: "#0E8A5F"
+        },
+        {
+          id: "loopwam-shirt",
+          label: "LoopWAM (叠衬衫专项)",
+          start: 13.20,
+          end: 55.56,
+          note: "单独训练的可变形物体叠衬衫任务，2 轮部署闭环从 13.20% 提升至 55.56%",
+          meta: "2 轮部署演进 · 统一质量加权监督",
+          url: "https://loop-wam.github.io/",
+          color: "#0E8A5F"
+        },
+        {
+          id: "sip",
+          label: "SIP (PiPER 4 任务)",
+          start: 63.75,
+          end: 85.00,
+          note: "双臂 PiPER 每任务收 20 条真机反馈做 1 轮，仅更新 WM 对齐成功想象、冻结动作专家，从 63.75% 升至 85.00%",
+          meta: "每任务 20 次评测 · Long-WAM · arXiv:2612.06153",
+          url: "https://arxiv.org/abs/2612.06153",
+          color: "#0E8A5F"
+        },
+        {
+          id: "loopengine",
+          label: "LoopEngine (PiPER 4 任务)",
+          start: 62.5,
+          end: 77.5,
+          note: "冻结视频专家，通过组内及跨轮相对失败对比仅更新动作专家，标准条件从 62.5% 升至 77.5%",
+          meta: "PiPER 4 任务 · Long-WAM · arXiv:2612.06147",
+          url: "https://arxiv.org/abs/2612.06147",
+          color: "#0E8A5F"
+        },
+        {
+          id: "evowam",
+          label: "EVO-WAM (未见长程任务)",
+          start: 20.0,
+          end: 76.7,
+          note: "4 轮内部 VLM+IDM 自验证轨迹自训练后，Cosmos3 在 3 项未见长程组合任务的真机评测从 20.0% 升至 76.7%",
+          meta: "真机作为终期验收评测 · arXiv:2609.38057",
+          url: "https://arxiv.org/abs/2609.38057",
+          color: "#B8650A"
+        },
+        {
+          id: "foreact",
+          label: "ForeAct (多步真机基准)",
+          start: 46.5,
+          end: 87.4,
+          note: "在不修改 π0 权重下引入高效视觉前瞻规划，真机多步成功率从 46.5% 提升至 87.4%（+40.9 pp）",
+          meta: "测试时视觉前瞻引导 · arXiv:2602.12322",
+          url: "https://arxiv.org/abs/2602.12322",
+          color: "#B8650A"
+        },
+        {
+          id: "taco",
+          label: "TACO (触觉进度分 ×100)",
+          start: 37.5,
+          end: 82.5,
+          note: "注：TACO 报告的是部分完成加权任务进度分（0.375 → 0.650 → 0.825），此处乘以 100 仅用于同轴参照，非二元成功率",
+          meta: "6 项真机接触任务 · 2 轮视触觉闭环 · arXiv:2607.02840",
+          url: "https://arxiv.org/abs/2607.02840",
+          color: "#0E8A5F"
+        }
+      ];
+
+      const ablationData = [
+        {
+          id: "ab-vlaw",
+          label: "VLAW（仅真机 vs +WM 合成）",
+          base: 75.2,
+          treat: 86.8,
+          delta: "+11.6 pp",
+          note: "固定每轮每类 50 条真机采样预算：仅模仿真实成功轨迹达 75.2%，加入校准后 WM 的 500 条筛选合成轨迹达 86.8%",
+          meta: "真机 5 类任务 · 隔离 WM 想象扩增贡献",
+          url: "https://arxiv.org/abs/2602.12063"
+        },
+        {
+          id: "ab-rollback",
+          label: "Rollback（冻结 WM vs 持续校准）",
+          base: 64.67,
+          treat: 69.33,
+          delta: "+4.66 pp",
+          note: "真机抽积木实验固定策略训练方法：冻结 GE-Sim 2.0 为 64.67%，用新真机轨迹持续校准后升至 69.33%",
+          meta: "真机抽积木 · 隔离持续校准 WM 净增益",
+          url: "https://arxiv.org/abs/2610.36068"
+        },
+        {
+          id: "ab-wovr",
+          label: "WoVR（纯初始数据 vs PACE 对齐）",
+          base: 77.5,
+          treat: 82.5,
+          delta: "+5.0 pp",
+          note: "LIBERO Spatial & Object (1-demo) 相同 2,500 轨迹预算：全用初始策略数据训 WM 为 77.5%，混入新策略轨迹对齐后达 82.5%",
+          meta: "仿真受控消融 · 隔离策略–仿真器对齐收益",
+          url: "https://arxiv.org/abs/2602.13977"
+        },
+        {
+          id: "ab-onewm",
+          label: "OneWM（掩码动作 vs 双向因果）",
+          base: 48.9,
+          treat: 66.7,
+          delta: "+17.8 pp",
+          note: "同架构真机操作（30/45 vs 22/45）：学习给定动作后的前向动力学监督直接将动作策略成功率推高 +17.8 pp",
+          meta: "真机 45 次测试 · 隔离世界动力学监督贡献",
+          url: "https://arxiv.org/abs/2610.21095"
+        },
+        {
+          id: "ab-robocop",
+          label: "Robo-COP（盲目周期微调 vs 门控）",
+          base: 65.8,
+          treat: 73.8,
+          delta: "+8.0 pp",
+          note: "RoboLab 10 项任务中冻结基线为 64.8%：无验证按固定周期微调仅 65.8%，加入候选验证与回滚门控升至 73.8%",
+          meta: "仿真消融 · 证明门控与回滚是持续微调的前提",
+          url: "https://arxiv.org/abs/2610.09228"
+        },
+        {
+          id: "ab-embodirsi",
+          label: "EmbodiRSI（200 静态真机 vs 飞轮）",
+          base: 75.0,
+          treat: 83.1,
+          delta: "+8.1 pp",
+          note: "14 项真机子任务：200 条静态真机示范微调为 75.0%，400 条失败导向自适应仿真 + 10 条真机纠偏达 83.1%",
+          meta: "真机 14 子任务 · 注：含额外自适应仿真数据来源差异",
+          url: "https://arxiv.org/abs/2609.38905"
+        }
+      ];
+
+      const latencyData = [
+        {
+          id: "lat-idm",
+          label: "Fast-WAM-IDM (含推理视频生成)",
+          hz: 1.23,
+          ms: "810 ms",
+          note: "每步执行前均显式生成未来视频帧再反推动作，延迟达 810 ms（约 1.2 Hz），难以适应动态接触纠正",
+          meta: "arXiv:2603.16666 · 实测硬件推理延迟",
+          url: "https://arxiv.org/abs/2603.16666",
+          color: "#C9303E"
+        },
+        {
+          id: "lat-fast",
+          label: "Fast-WAM (训练共训 / 推理跳过)",
+          hz: 5.26,
+          ms: "190 ms",
+          note: "移除测试时未来视频想象后延迟降至 190 ms（约 5.3 Hz，提速 4.26 倍），LIBERO 仍保持 97.60% 成功率",
+          meta: "arXiv:2603.16666 · 证明视觉共训塑造表征而非必须在线解码",
+          url: "https://arxiv.org/abs/2603.16666",
+          color: "#1648D6"
+        },
+        {
+          id: "lat-dreamzero",
+          label: "DreamZero (14B 实时视频动作)",
+          hz: 7.0,
+          ms: "~143 ms",
+          note: "NVIDIA 14B 自回归视频扩散 WAM 经过系统优化后达到约 7 Hz 真机闭环控制频率",
+          meta: "arXiv:2602.15922 · 44.1 WALL-SS 对比基准",
+          url: "https://arxiv.org/abs/2602.15922",
+          color: "#1648D6"
+        },
+        {
+          id: "lat-wallss",
+          label: "WALL-SS (流式 10 FPS 尺度 AR)",
+          hz: 10.0,
+          ms: "100 ms/帧",
+          note: "采用 Next-Scale 自回归与 4 桶 KV 记忆把流式世界预测标准化至 10 FPS，在 7 项双手真机达 69.1 进度分",
+          meta: "arXiv:2608.26239 · 尺度抖动致平滑度降 9.8%",
+          url: "https://arxiv.org/abs/2608.26239",
+          color: "#0E8A5F"
+        },
+        {
+          id: "lat-target",
+          label: "柔顺接触控制目标带 (参考基准)",
+          hz: 50.0,
+          ms: "10–33 ms",
+          note: "真机高频力控、滑移抑制与精密插拔通常要求 30 至 100 Hz 闭环频率，迫使 WAM 走向快慢异步双系统（如 JiL）",
+          meta: "工程控制基线 · 30–100 Hz 区间中值示意",
+          url: "https://arxiv.org/abs/2611.30188",
+          color: "#B8650A"
+        }
+      ];
+
+      let activeChartMode = "evolution";
+      let selectedItemId = null;
+
+      function updateDetailBar(item) {
+        const bar = document.getElementById("chartDetailBar");
+        if (!item) return;
+        bar.innerHTML = `
+          <div class="chart-detail-main">
+            <strong>${item.label}：</strong>${item.note}
+          </div>
+          <div class="chart-detail-meta tabular">
+            ${item.meta} · <a href="${item.url}" target="_blank" rel="noopener">查看原文</a>
+          </div>
+        `;
+      }
+
+      function renderChart() {
+        const svg = document.getElementById("benchmarkSvg");
+        const caption = document.getElementById("chartCaption");
+        const isMobile = window.innerWidth <= 640;
+        svg.innerHTML = "";
+
+        if (activeChartMode === "evolution") {
+          caption.textContent = "横轴为百分比（0% 至 100%）。空心圆点为演化前基线，实心圆点为闭环优化后成绩（TACO 为进度分 ×100 参照）。";
+          const items = evolutionData;
+          if (!items.some((i) => i.id === selectedItemId)) selectedItemId = items[0].id;
+
+          if (isMobile) {
+            const rowH = 54;
+            const topPad = 28;
+            const leftX = 12;
+            const rightX = 338;
+            const span = rightX - leftX;
+            const height = topPad + items.length * rowH + 16;
+            svg.setAttribute("viewBox", `0 0 350 ${height}`);
+
+            let html = "";
+            [0, 50, 100].forEach((tick) => {
+              const x = leftX + (tick / 100) * span;
+              html += `<line x1="${x}" y1="${topPad - 4}" x2="${x}" y2="${height - 10}" stroke="rgba(15,23,38,0.08)" stroke-width="1"/>`;
+              html += `<text x="${x}" y="16" text-anchor="${tick === 0 ? "start" : (tick === 100 ? "end" : "middle")}" font-size="13" fill="#4A5568" class="tabular">${tick}%</text>`;
+            });
+
+            items.forEach((d, idx) => {
+              const y = topPad + idx * rowH + 16;
+              const x1 = leftX + (d.start / 100) * span;
+              const x2 = leftX + (d.end / 100) * span;
+              const sel = d.id === selectedItemId;
+              const gain = (d.end - d.start).toFixed(1);
+              html += `
+                <g class="chart-row-hit ${sel ? "is-selected" : ""}" data-id="${d.id}">
+                  <rect class="row-bg" x="2" y="${y - 16}" width="346" height="50" rx="6"/>
+                  <text x="12" y="${y + 2}" font-size="13" font-weight="${sel ? "700" : "500"}" fill="#0E1726">${d.label}</text>
+                  <text x="338" y="${y + 2}" text-anchor="end" font-size="13" font-weight="600" fill="${d.color}" class="tabular">${d.start}%→${d.end}% (+${gain})</text>
+                  <line x1="${leftX}" y1="${y + 20}" x2="${rightX}" y2="${y + 20}" stroke="rgba(15,23,38,0.08)" stroke-width="2" stroke-linecap="round"/>
+                  <line x1="${x1}" y1="${y + 20}" x2="${x2}" y2="${y + 20}" stroke="${d.color}" stroke-width="3.5" stroke-linecap="round"/>
+                  <circle cx="${x1}" cy="${y + 20}" r="4.5" fill="#FFFFFF" stroke="${d.color}" stroke-width="2"/>
+                  <circle cx="${x2}" cy="${y + 20}" r="5.5" fill="${d.color}"/>
+                </g>
+              `;
+            });
+            svg.innerHTML = html;
+          } else {
+            const rowH = 34;
+            const topPad = 34;
+            const leftX = 225;
+            const rightX = 720;
+            const span = rightX - leftX;
+            const height = topPad + items.length * rowH + 28;
+            svg.setAttribute("viewBox", `0 0 940 ${height}`);
+
+            let html = "";
+            [0, 20, 40, 60, 80, 100].forEach((tick) => {
+              const x = leftX + (tick / 100) * span;
+              html += `<line x1="${x}" y1="${topPad - 10}" x2="${x}" y2="${height - 24}" stroke="rgba(15,23,38,0.09)" stroke-width="1"/>`;
+              html += `<text x="${x}" y="18" text-anchor="middle" font-size="13" fill="#4A5568" class="tabular">${tick}%</text>`;
+            });
+
+            items.forEach((d, idx) => {
+              const y = topPad + idx * rowH + 16;
+              const x1 = leftX + (d.start / 100) * span;
+              const x2 = leftX + (d.end / 100) * span;
+              const sel = d.id === selectedItemId;
+              const gain = (d.end - d.start).toFixed(1);
+              html += `
+                <g class="chart-row-hit ${sel ? "is-selected" : ""}" data-id="${d.id}">
+                  <rect class="row-bg" x="8" y="${y - 16}" width="924" height="32" rx="6"/>
+                  <text x="18" y="${y + 4}" font-size="13.5" font-weight="${sel ? "700" : "500"}" fill="#0E1726">${d.label}</text>
+                  <line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${d.color}" stroke-width="3.5" stroke-linecap="round"/>
+                  <circle cx="${x1}" cy="${y}" r="5" fill="#FFFFFF" stroke="${d.color}" stroke-width="2.2"/>
+                  <circle cx="${x2}" cy="${y}" r="6" fill="${d.color}"/>
+                  <text x="738" y="${y + 4}" font-size="13" font-weight="600" fill="${d.color}" class="tabular">${d.start}% → ${d.end}% (+${gain})</text>
+                </g>
+              `;
+            });
+            svg.innerHTML = html;
+          }
+          updateDetailBar(items.find((i) => i.id === selectedItemId));
+        } else if (activeChartMode === "ablation") {
+          caption.textContent = "受控消融对比：浅色条为同等采样或冻结世界模型对照，深色条为完整世界模型校准或门控机制。";
+          const items = ablationData;
+          if (!items.some((i) => i.id === selectedItemId)) selectedItemId = items[0].id;
+
+          if (isMobile) {
+            const rowH = 62;
+            const topPad = 26;
+            const leftX = 12;
+            const rightX = 240;
+            const span = rightX - leftX;
+            const height = topPad + items.length * rowH + 16;
+            svg.setAttribute("viewBox", `0 0 350 ${height}`);
+
+            let html = "";
+            [0, 50, 100].forEach((tick) => {
+              const x = leftX + (tick / 100) * span;
+              html += `<line x1="${x}" y1="${topPad - 4}" x2="${x}" y2="${height - 10}" stroke="rgba(15,23,38,0.08)" stroke-width="1"/>`;
+              html += `<text x="${x}" y="16" text-anchor="${tick === 0 ? "start" : "middle"}" font-size="13" fill="#4A5568" class="tabular">${tick}%</text>`;
+            });
+
+            items.forEach((d, idx) => {
+              const y = topPad + idx * rowH + 14;
+              const w1 = (d.base / 100) * span;
+              const w2 = (d.treat / 100) * span;
+              const sel = d.id === selectedItemId;
+              html += `
+                <g class="chart-row-hit ${sel ? "is-selected" : ""}" data-id="${d.id}">
+                  <rect class="row-bg" x="2" y="${y - 12}" width="346" height="58" rx="6"/>
+                  <text x="12" y="${y + 4}" font-size="13" font-weight="${sel ? "700" : "500"}" fill="#0E1726">${d.label}</text>
+                  <rect x="${leftX}" y="${y + 12}" width="${w1}" height="11" rx="3" fill="#CBD5E1"/>
+                  <text x="${leftX + w1 + 6}" y="${y + 22}" font-size="13" fill="#4A5568" class="tabular">${d.base}%</text>
+                  <rect x="${leftX}" y="${y + 27}" width="${w2}" height="11" rx="3" fill="#1648D6"/>
+                  <text x="${leftX + w2 + 6}" y="${y + 37}" font-size="13" font-weight="600" fill="#1648D6" class="tabular">${d.treat}% (${d.delta})</text>
+                </g>
+              `;
+            });
+            svg.innerHTML = html;
+          } else {
+            const rowH = 54;
+            const topPad = 34;
+            const leftX = 270;
+            const rightX = 805;
+            const span = rightX - leftX;
+            const height = topPad + items.length * rowH + 22;
+            svg.setAttribute("viewBox", `0 0 940 ${height}`);
+
+            let html = "";
+            [0, 25, 50, 75, 100].forEach((tick) => {
+              const x = leftX + (tick / 100) * span;
+              html += `<line x1="${x}" y1="${topPad - 10}" x2="${x}" y2="${height - 16}" stroke="rgba(15,23,38,0.09)" stroke-width="1"/>`;
+              html += `<text x="${x}" y="18" text-anchor="middle" font-size="13" fill="#4A5568" class="tabular">${tick}%</text>`;
+            });
+
+            items.forEach((d, idx) => {
+              const y = topPad + idx * rowH + 14;
+              const w1 = (d.base / 100) * span;
+              const w2 = (d.treat / 100) * span;
+              const sel = d.id === selectedItemId;
+              html += `
+                <g class="chart-row-hit ${sel ? "is-selected" : ""}" data-id="${d.id}">
+                  <rect class="row-bg" x="8" y="${y - 10}" width="924" height="48" rx="6"/>
+                  <text x="18" y="${y + 18}" font-size="13.5" font-weight="${sel ? "700" : "500"}" fill="#0E1726">${d.label}</text>
+                  <rect x="${leftX}" y="${y}" width="${w1}" height="12" rx="3" fill="#CBD5E1"/>
+                  <text x="${leftX + w1 + 8}" y="${y + 10}" font-size="13" fill="#4A5568" class="tabular">${d.base}%</text>
+                  <rect x="${leftX}" y="${y + 16}" width="${w2}" height="12" rx="3" fill="#1648D6"/>
+                  <text x="${leftX + w2 + 8}" y="${y + 26}" font-size="13" font-weight="600" fill="#1648D6" class="tabular">${d.treat}% (${d.delta})</text>
+                </g>
+              `;
+            });
+            svg.innerHTML = html;
+          }
+          updateDetailBar(items.find((i) => i.id === selectedItemId));
+        } else {
+          caption.textContent = "横轴采用对数频率刻度（1 Hz 至 100 Hz）。阴影区域为真机柔顺接触控制所需的 30–100 Hz 区间。";
+          const items = latencyData;
+          if (!items.some((i) => i.id === selectedItemId)) selectedItemId = items[0].id;
+
+          if (isMobile) {
+            const rowH = 56;
+            const topPad = 48;
+            const leftX = 12;
+            const rightX = 240;
+            const span = rightX - leftX;
+            const height = topPad + items.length * rowH + 16;
+            svg.setAttribute("viewBox", `0 0 350 ${height}`);
+
+            const toX = (hz) => leftX + (Math.log10(hz) / Math.log10(100)) * span;
+            const zoneStart = toX(30);
+            const zoneEnd = toX(100);
+
+            let html = `
+              <rect x="${zoneStart}" y="${topPad - 6}" width="${zoneEnd - zoneStart}" height="${height - topPad - 8}" fill="rgba(184, 101, 10, 0.10)"/>
+              <text x="${zoneEnd}" y="16" text-anchor="end" font-size="13" font-weight="600" fill="#B8650A">控制区 30–100 Hz</text>
+            `;
+
+            [1, 10, 30, 100].forEach((tick) => {
+              const x = toX(tick);
+              html += `<line x1="${x}" y1="${topPad - 4}" x2="${x}" y2="${height - 10}" stroke="rgba(15,23,38,0.10)" stroke-width="1"/>`;
+              html += `<text x="${x}" y="36" text-anchor="${tick === 1 ? "start" : "middle"}" font-size="13" fill="#4A5568" class="tabular">${tick}</text>`;
+            });
+
+            items.forEach((d, idx) => {
+              const y = topPad + idx * rowH + 16;
+              const xEnd = toX(d.hz);
+              const sel = d.id === selectedItemId;
+              html += `
+                <g class="chart-row-hit ${sel ? "is-selected" : ""}" data-id="${d.id}">
+                  <rect class="row-bg" x="2" y="${y - 14}" width="346" height="50" rx="6"/>
+                  <text x="12" y="${y + 2}" font-size="13" font-weight="${sel ? "700" : "500"}" fill="#0E1726">${d.label}</text>
+                  <rect x="${leftX}" y="${y + 12}" width="${Math.max(8, xEnd - leftX)}" height="14" rx="3" fill="${d.color}"/>
+                  <text x="${xEnd + 8}" y="${y + 24}" font-size="13" font-weight="600" fill="${d.color}" class="tabular">${d.hz} Hz</text>
+                </g>
+              `;
+            });
+            svg.innerHTML = html;
+          } else {
+            const rowH = 52;
+            const topPad = 60;
+            const leftX = 285;
+            const rightX = 785;
+            const span = rightX - leftX;
+            const height = topPad + items.length * rowH + 26;
+            svg.setAttribute("viewBox", `0 0 940 ${height}`);
+
+            const toX = (hz) => leftX + (Math.log10(hz) / Math.log10(100)) * span;
+            const zoneStart = toX(30);
+            const zoneEnd = toX(100);
+
+            let html = `
+              <rect x="${zoneStart}" y="${topPad - 10}" width="${zoneEnd - zoneStart}" height="${height - topPad - 10}" fill="rgba(184, 101, 10, 0.10)"/>
+              <text x="${(zoneStart + zoneEnd) / 2}" y="18" text-anchor="middle" font-size="13" font-weight="600" fill="#B8650A">接触控制区间 30–100 Hz</text>
+            `;
+
+            [1, 2, 5, 10, 30, 100].forEach((tick) => {
+              const x = toX(tick);
+              html += `<line x1="${x}" y1="${topPad - 6}" x2="${x}" y2="${height - 20}" stroke="rgba(15,23,38,0.10)" stroke-width="1"/>`;
+              html += `<text x="${x}" y="42" text-anchor="middle" font-size="13" fill="#4A5568" class="tabular">${tick} Hz</text>`;
+            });
+
+            items.forEach((d, idx) => {
+              const y = topPad + idx * rowH + 22;
+              const xEnd = toX(d.hz);
+              const sel = d.id === selectedItemId;
+              html += `
+                <g class="chart-row-hit ${sel ? "is-selected" : ""}" data-id="${d.id}">
+                  <rect class="row-bg" x="8" y="${y - 18}" width="924" height="44" rx="6"/>
+                  <text x="18" y="${y + 4}" font-size="13.5" font-weight="${sel ? "700" : "500"}" fill="#0E1726">${d.label}</text>
+                  <rect x="${leftX}" y="${y - 9}" width="${Math.max(8, xEnd - leftX)}" height="18" rx="4" fill="${d.color}"/>
+                  <text x="${xEnd + 10}" y="${y + 5}" font-size="13" font-weight="600" fill="${d.color}" class="tabular">${d.hz} Hz (${d.ms})</text>
+                </g>
+              `;
+            });
+            svg.innerHTML = html;
+          }
+          updateDetailBar(items.find((i) => i.id === selectedItemId));
+        }
+      }
+
+      document.getElementById("chartTabs").addEventListener("click", (e) => {
+        const btn = e.target.closest(".seg-tab");
+        if (!btn) return;
+        activeChartMode = btn.dataset.chart;
+        document.querySelectorAll("#chartTabs .seg-tab").forEach((t) => {
+          t.setAttribute("aria-selected", t === btn ? "true" : "false");
+        });
+        renderChart();
+      });
+
+      document.getElementById("benchmarkSvg").addEventListener("click", (e) => {
+        const row = e.target.closest(".chart-row-hit");
+        if (!row) return;
+        selectedItemId = row.dataset.id;
+        renderChart();
+      });
+
+      renderChart();
+      let resizeTimer = null;
+      window.addEventListener("resize", () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(renderChart, 120);
+      });
+
+      /* 4. 18-Paper Master Matrix */
+      const papers = [
+        {
+          id: "vlaw",
+          name: "VLAW",
+          venue: "ICML 2026",
+          url: "https://arxiv.org/abs/2602.12063",
+          arch: "coupled",
+          archLabel: "耦合式 WM+Policy",
+          updateMode: "outer",
+          wmRepr: "动作条件多视角视频 (Ctrl-World)",
+          wmUpdate: "每轮每类 50 条真机成功+失败轨迹微调，将误判从 11/50 降至 1/50",
+          polUpdate: "生成 500 条想象轨迹，VLM 阈值过滤后与真机混合 SFT",
+          result: "5 类真机任务 2 轮 +39.2 pp 至 86.8%；同真机预算消融 75.2% → 86.8% (+11.6 pp)",
+          limit: "过滤 SFT 丢弃失败负梯度；依赖物理复位与 VLM 概率阈值"
+        },
+        {
+          id: "wovr",
+          name: "WoVR",
+          venue: "CoRL 2026",
+          url: "https://arxiv.org/abs/2602.13977",
+          arch: "coupled",
+          archLabel: "耦合式 WM+Policy",
+          updateMode: "outer",
+          wmRepr: "动作条件像素视频 + ResNet 奖励头",
+          wmUpdate: "PACE 周期性采集当前策略轨迹刷新 WM，防止分布偏移",
+          polUpdate: "关键帧初始化 (KIR) 缩短漂移后在 WM 内执行在策略 GRPO",
+          result: "LIBERO 1-demo 40.5% → 69.5%；PACE 消融 77.5% → 82.5%；Franka 51.1% → 80.0%",
+          limit: "真机主要基于多检查点离线轨迹；KIR 依赖关键帧步长设定"
+        },
+        {
+          id: "wovr-plus",
+          name: "WoVR+",
+          venue: "arXiv 2026-10",
+          url: "https://arxiv.org/abs/2610.17922",
+          arch: "coupled",
+          archLabel: "耦合式 WM+Policy",
+          updateMode: "outer",
+          wmRepr: "多视角视频 + 本体感知",
+          wmUpdate: "继承 PACE 对齐多阶段长程任务分布",
+          polUpdate: "阶段局部 (stage-local) 想象强化学习",
+          result: "RoboTwin 相对 SFT >21%；真机手机装盒 30% → 75%",
+          limit: "依赖阶段边界切分；多视角视频生成算力成本较高"
+        },
+        {
+          id: "rollback",
+          name: "Rollback",
+          venue: "arXiv 2026-10",
+          url: "https://arxiv.org/abs/2610.36068",
+          arch: "coupled",
+          archLabel: "耦合式 WM+Policy",
+          updateMode: "outer",
+          wmRepr: "多视角动作条件视频 (GE-Sim 2.0)",
+          wmUpdate: "用新采集真机轨迹持续微调 GE-Sim 2.0",
+          polUpdate: "回到真实关键状态点，在 WM 内分支试探替代动作生成修正监督",
+          result: "真机抽积木 WM 消融：冻结 64.67% vs 持续校准 69.33% (+4.66 pp)；超 RISE +10.67~11.85 pp",
+          limit: "冰壶末段像素误差下降测于已适配轨迹，跨场景预测待独立留出验证"
+        },
+        {
+          id: "loopwam",
+          name: "LoopWAM",
+          venue: "arXiv 2026-10",
+          url: "https://arxiv.org/abs/2610.18873",
+          arch: "unified",
+          archLabel: "统一 WAM",
+          updateMode: "outer",
+          wmRepr: "统一视频–动作联合预测",
+          wmUpdate: "所有已执行轨迹（含失败）均参与视频分支预测训练",
+          polUpdate: "按完成质量加权动作监督（失败轨迹直接模仿权重置 0）",
+          result: "Table30-V2 (30 任务×4 机种 3 轮)：23.67% → 43.33%；叠衬衫 13.20% → 55.56%",
+          limit: "依赖人工逐条质量评分；缺少隔离视频支路贡献的对照"
+        },
+        {
+          id: "taco",
+          name: "TACO",
+          venue: "arXiv 2026-07",
+          url: "https://arxiv.org/abs/2607.02840",
+          arch: "coupled",
+          archLabel: "耦合式 WM+Policy",
+          updateMode: "outer",
+          wmRepr: "联合视觉与触觉生成模型",
+          wmUpdate: "定位滑脱或接触异常起点，每轮更新视触觉 WM、IDM 与价值模型",
+          polUpdate: "逆动力学根据预测修正状态反推纠正动作训策略",
+          result: "6 项真机接触操作 2 轮平均任务进度分：0.375 → 0.650 → 0.825",
+          limit: "强依赖高分辨率触觉传感器标定与跨模态同步"
+        },
+        {
+          id: "worldsync",
+          name: "WorldSync / WorldEcho",
+          venue: "arXiv 2026-08",
+          url: "https://arxiv.org/abs/2608.24885",
+          arch: "coupled",
+          archLabel: "耦合式 WM+Policy",
+          updateMode: "outer",
+          wmRepr: "动作条件视频",
+          wmUpdate: "用偏离示范的可行动作诊断并训练动作跟随一致性",
+          polUpdate: "按预测运动与输入动作一致性筛选想象轨迹，混入真机训练",
+          result: "3 种真机 4 任务：叠杯 2 轮 48% → 68%（同流程 Ctrl-World 为 56%）",
+          limit: "依赖动作一致性度量精度与合成轨迹筛选阈值"
+        },
+        {
+          id: "sip",
+          name: "SIP",
+          venue: "arXiv 2026-12",
+          url: "https://arxiv.org/abs/2612.06153",
+          arch: "unified",
+          archLabel: "统一 WAM",
+          updateMode: "asymmetric",
+          wmRepr: "Long-WAM 自想象未来帧",
+          wmUpdate: "真机成功时将模型自身想象的未来作为目标，仅更新 WM 支路",
+          polUpdate: "冻结动作专家，直接条件化于更准确的想象未来完成任务",
+          result: "双臂 PiPER 4 任务 1 轮（每任务 20 条反馈）：63.75% → 85.00%",
+          limit: "动作专家上限受冻结约束；目前仅验证单轮真机适配"
+        },
+        {
+          id: "loopengine",
+          name: "LoopEngine",
+          venue: "arXiv 2026-12",
+          url: "https://arxiv.org/abs/2612.06147",
+          arch: "unified",
+          archLabel: "统一 WAM",
+          updateMode: "asymmetric",
+          wmRepr: "Long-WAM 联合视频–动作",
+          wmUpdate: "冻结视频专家权重，不随真实部署更新",
+          polUpdate: "跨尝试与跨轮相对成败对比，仅更新动作专家",
+          result: "PiPER 4 任务标准条件：62.5% → 77.5%（并验证于 π0.5）",
+          limit: "视频动力学无法随真实物理新接触持续校准"
+        },
+        {
+          id: "motus2",
+          name: "Motus2",
+          venue: "arXiv 2026-08",
+          url: "https://arxiv.org/abs/2608.30237",
+          arch: "unified",
+          archLabel: "统一 WAM",
+          updateMode: "asymmetric",
+          wmRepr: "MoT 潜动作+视频+触觉+工作记忆",
+          wmUpdate: "真机 RL 消融阶段冻结视频骨干与价值器，整合触觉与工作记忆",
+          polUpdate: "想象内 RL 评分更新动作参数 + 推理时规划",
+          result: "5 项真机灵巧任务平均 84%；2 项复杂任务：65.0% → 72.5% (RL) → 75.0% (+规划)",
+          limit: "RL 阶段冻结视频与价值支路，上限受初始世界模型精度限制"
+        },
+        {
+          id: "evowam",
+          name: "EVO-WAM",
+          venue: "arXiv 2026-09",
+          url: "https://arxiv.org/abs/2609.38057",
+          arch: "unified",
+          archLabel: "统一 WAM",
+          updateMode: "static",
+          wmRepr: "Cosmos3 联合视频与动作",
+          wmUpdate: "内部 VLM 查进度 + IDM 查视频–动作一致，筛选模型自生成轨迹",
+          polUpdate: "使用自验证高质量轨迹执行 4 轮自训练",
+          result: "3 项未见长程组合任务真机评测：4 轮自训练从 20.0% 升至 76.7%",
+          limit: "真机仅作终期检验，无真实物理失败回流纠偏"
+        },
+        {
+          id: "adaworld",
+          name: "AdaWorldPolicy",
+          venue: "arXiv 2026-02",
+          url: "https://arxiv.org/abs/2602.20057",
+          arch: "unified",
+          archLabel: "统一 WAM",
+          updateMode: "online",
+          wmRepr: "DiT 视觉 + 力觉物理预测",
+          wmUpdate: "AdaOL 将执行期世界模型视觉与力觉预测残差直接转为在线自监督梯度",
+          polUpdate: "在线纠正视觉与接触域偏移后即时生成扩散动作",
+          result: "报告可缓解接触与视觉域偏移（具体量化表与耗时见待核验清单）",
+          limit: "检索摘要未披露精确真机成功率表与每步更新算力开销"
+        },
+        {
+          id: "onewm",
+          name: "OneWM",
+          venue: "arXiv 2026-10",
+          url: "https://arxiv.org/abs/2610.21095",
+          arch: "unified",
+          archLabel: "统一 WAM",
+          updateMode: "static",
+          wmRepr: "因果 MoT 混合动作前缀视频",
+          wmUpdate: "离线混合全噪 60% / 部分干净 25% / 全干净 15% 动作条件双向训练",
+          polUpdate: "非对称因果掩码使推理跳过未来视频解码，证明双向表征互惠",
+          result: "真机 66.7% vs 掩码基线 48.9%；RoboCasa365 36.68% (+8.36 pp)；LIBERO 94.95%",
+          limit: "静态离线基座；光照扰动降 4.38 pp，未见组合任务仅 7.00%"
+        },
+        {
+          id: "wallss",
+          name: "WALL-SS",
+          venue: "arXiv 2026-08",
+          url: "https://arxiv.org/abs/2608.26239",
+          arch: "unified",
+          archLabel: "统一 WAM",
+          updateMode: "outer",
+          wmRepr: "10 FPS Next-Scale AR 视频+动作",
+          wmUpdate: "在策略 PPO/GRPO 对齐长程 rollout 与动作跟随，配参考 KL 与 AR 回放",
+          polUpdate: "共享提交因果状态联合解码动作，实现高行动跟随度",
+          result: "7 项真机双手任务进度 69.1 (vs π0.5 49.6)；600 局审计平衡准确率 0.88 (FPR 13.6%)",
+          limit: "插入阶段存在 +0.12 乐观偏差；尺度抖动致运动平滑度降 9.8%"
+        },
+        {
+          id: "wamttt",
+          name: "WAM-TTT",
+          venue: "arXiv 2026-07",
+          url: "https://arxiv.org/abs/2607.06988",
+          arch: "unified",
+          archLabel: "统一 WAM",
+          updateMode: "online",
+          wmRepr: "冻结 LDA-1B + 轻量 KV 记忆",
+          wmUpdate: "测试时仅用未标注人类玩耍视频的自监督视频预测更新 KV 自适应记忆",
+          polUpdate: "元训练对齐后，冻结主干利用适配后记忆引导动作输出",
+          result: "9 项真机操作：原工位 61.1% (vs 冻结 LDA 50.2%)；未见家居 46.2%",
+          limit: "仅接收人类视频引导，不利用机器人真机执行误差更新动力学"
+        },
+        {
+          id: "jil",
+          name: "JiL (Judgment-in-the-Loop)",
+          venue: "arXiv 2026-11",
+          url: "https://arxiv.org/abs/2611.30188",
+          arch: "flywheel",
+          archLabel: "规划与主动飞轮",
+          updateMode: "asymmetric",
+          wmRepr: "Fast-WAM + TD 成功率评估 Token",
+          wmUpdate: "冻结基础 WAM 主干，用 TD 学习校准每个动作块的无偏成功概率判断",
+          polUpdate: "低置信度时切换慢速系统 2 接管，用接管片段蒸馏修复新动作专家",
+          result: "3 项真机各 50 次：基础 44.0% → 独立运行新专家 68.7% → 30% 规划接管 82.0%",
+          limit: "需额外系统 2 智能体提供接管示范；基础 WAM 本身冻结"
+        },
+        {
+          id: "aim",
+          name: "AIM",
+          venue: "arXiv 2026-10",
+          url: "https://arxiv.org/abs/2610.27387",
+          arch: "flywheel",
+          archLabel: "规划与主动飞轮",
+          updateMode: "online",
+          wmRepr: "隐空间可控世界模型",
+          wmUpdate: "最大化动作–状态互信息，主动探索收集反事实与 OOD 交互轨迹",
+          polUpdate: "大幅提高末端可控性，消除世界模型无视动作指令的幻觉",
+          result: "仿真 Four Rooms / Push-T：3k 示范 + 500 主动片段匹配 300k 专家数据（85× 效率）",
+          limit: "目前仅见仿真验证，真机安全探索边界尚待检验"
+        },
+        {
+          id: "embodirsi",
+          name: "EmbodiRSI",
+          venue: "arXiv 2026-09",
+          url: "https://arxiv.org/abs/2609.38905",
+          arch: "flywheel",
+          archLabel: "规划与主动飞轮",
+          updateMode: "outer",
+          wmRepr: "Real2Sim2Real 自适应 3D 仿真",
+          wmUpdate: "根据当前策略失败点自适应调整下一轮仿真场景姿态与子任务分布",
+          polUpdate: "自适应仿真轨迹 + 少量真机纠偏轨迹联合迭代微调策略",
+          result: "仿真 2 轮 50.4% → 83.5%；真机 400 自适应仿真+10 真机达 83.1%（超 200 静态真机 75.0%）",
+          limit: "依赖 3D 场景物理重建管线，非全端到端神经世界模型"
+        }
+      ];
+
+      let openRowId = null;
+
+      function renderMatrix() {
+        const archVal = document.getElementById("filterArch").value;
+        const updVal = document.getElementById("filterUpdate").value;
+        const query = document.getElementById("filterSearch").value.trim().toLowerCase();
+
+        const filtered = papers.filter((p) => {
+          if (archVal !== "all" && p.arch !== archVal) return false;
+          if (updVal !== "all" && p.updateMode !== updVal) return false;
+          if (query) {
+            const hay = `${p.name} ${p.venue} ${p.wmRepr} ${p.wmUpdate} ${p.polUpdate} ${p.result}`.toLowerCase();
+            if (!hay.includes(query)) return false;
+          }
+          return true;
+        });
+
+        document.getElementById("matrixCount").textContent = `显示 ${filtered.length} / ${papers.length} 项`;
+        const tbody = document.getElementById("matrixBody");
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" class="empty-state">未匹配到符合筛选条件的研究条目，请放宽架构或关键词过滤。</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = filtered.map((p) => {
+          const isOpen = openRowId === p.id;
+          const badgeClass = p.arch === "unified" ? "status-unified" : (p.arch === "coupled" ? "status-coupled" : "status-flywheel");
+          let rows = `
+            <tr class="matrix-row ${isOpen ? "is-open" : ""}" data-id="${p.id}" tabindex="0" aria-expanded="${isOpen}">
+              <td>
+                <span class="matrix-paper-name">${p.name} · ${p.venue}</span>
+                <a class="matrix-paper-link tabular" href="${p.url}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${p.url.replace("https://", "")}</a>
+              </td>
+              <td><span class="status-cell ${badgeClass}">${p.archLabel}</span></td>
+              <td>${p.wmUpdate}</td>
+              <td>${p.polUpdate}</td>
+              <td class="tabular">${p.result}</td>
+            </tr>
+          `;
+          if (isOpen) {
+            rows += `
+              <tr class="matrix-drawer">
+                <td colspan="5">
+                  <div class="drawer-grid">
+                    <div>
+                      <div class="drawer-item-label">世界预测表征</div>
+                      <p class="drawer-item-text">${p.wmRepr}</p>
+                    </div>
+                    <div>
+                      <div class="drawer-item-label">定量结果与实验口径</div>
+                      <p class="drawer-item-text tabular">${p.result}</p>
+                    </div>
+                    <div>
+                      <div class="drawer-item-label">关键局限与风险</div>
+                      <p class="drawer-item-text">${p.limit}</p>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            `;
+          }
+          return rows;
+        }).join("");
+      }
+
+      document.getElementById("filterArch").addEventListener("change", renderMatrix);
+      document.getElementById("filterUpdate").addEventListener("change", renderMatrix);
+      document.getElementById("filterSearch").addEventListener("input", renderMatrix);
+
+      document.getElementById("matrixBody").addEventListener("click", (e) => {
+        if (e.target.closest("a")) return;
+        const row = e.target.closest("tr.matrix-row");
+        if (!row) return;
+        openRowId = openRowId === row.dataset.id ? null : row.dataset.id;
+        renderMatrix();
+      });
+
+      document.getElementById("matrixBody").addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        const row = e.target.closest("tr.matrix-row");
+        if (!row) return;
+        e.preventDefault();
+        openRowId = openRowId === row.dataset.id ? null : row.dataset.id;
+        renderMatrix();
+      });
+
+      renderMatrix();
+
+      /* 5. Bottleneck Diagnostic SVG */
+      let activeAudit = "wallss";
+
+      function renderAudit() {
+        const svg = document.getElementById("auditSvg");
+        const takeaway = document.getElementById("auditTakeaway");
+
+        if (activeAudit === "wallss") {
+          svg.innerHTML = `
+            <text x="12" y="24" font-size="14" font-weight="700" fill="#0E1726">WALL-SS 600 局真机逐局校准审计（332 次真实失败样本分解）</text>
+            <rect x="12" y="44" width="576" height="34" rx="6" fill="#EAECEF"/>
+            <rect x="12" y="44" width="498" height="34" rx="6" fill="#0E8A5F"/>
+            <rect x="510" y="44" width="78" height="34" rx="6" fill="#C9303E"/>
+            <text x="24" y="66" font-size="13.5" font-weight="600" fill="#FFFFFF" class="tabular">正确识别失败：287 / 332 (86.4%)</text>
+            <text x="549" y="66" text-anchor="middle" font-size="13" font-weight="600" fill="#FFFFFF" class="tabular">13.6%</text>
+            <text x="12" y="98" font-size="13" fill="#C9303E" font-weight="600" class="tabular">假阳性幻觉：45/332 次真实失败被预测为成功 (FPR 13.6%，插入 +0.12 乐观偏差)</text>
+
+            <line x1="12" y1="122" x2="588" y2="122" stroke="rgba(15,23,38,0.11)" stroke-width="1"/>
+            <text x="12" y="148" font-size="14" font-weight="700" fill="#0E1726">动作跟随指标对比（纯视频生成模型 vs. 协同训练 WAM）</text>
+
+            <text x="12" y="182" font-size="13.5" fill="#4A5568">Cosmos3-Nano（纯视频）</text>
+            <rect x="200" y="168" width="40" height="20" rx="4" fill="#9AA5B4"/>
+            <text x="248" y="183" font-size="13.5" font-weight="600" fill="#4A5568" class="tabular">0.044</text>
+
+            <text x="12" y="218" font-size="13.5" font-weight="600" fill="#0E1726">WALL-SS（联合对齐）</text>
+            <rect x="200" y="204" width="265" height="20" rx="4" fill="#1648D6"/>
+            <text x="475" y="219" font-size="13.5" font-weight="600" fill="#1648D6" class="tabular">0.290 (6.6×)</text>
+
+            <text x="12" y="262" font-size="13" fill="#4A5568" class="tabular">整体指标：Balanced Acc = 0.88 · MCC = 0.76 · Pearson r = 0.926</text>
+          `;
+          takeaway.textContent = "结论：即便平衡准确率高达 0.88，13.6% 的失败假阳性率仍会使完全依赖世界模型自评的强化学习暗中偏向较弱检查点，必须结合真实物理校准或动作跟随对齐。";
+        } else if (activeAudit === "vlaw") {
+          svg.innerHTML = `
+            <text x="12" y="24" font-size="14" font-weight="700" fill="#0E1726">VLAW 50 段真机交互回放：失败数据对世界模型误判的修正</text>
+
+            <text x="12" y="72" font-size="13.5" font-weight="600" fill="#0E1726">校准前（仅示范数据）</text>
+            <rect x="200" y="54" width="260" height="26" rx="5" fill="#C9303E"/>
+            <text x="470" y="72" font-size="13.5" font-weight="700" fill="#C9303E" class="tabular">11 / 50</text>
+            <text x="200" y="96" font-size="13" fill="#4A5568">将 11 次真机抓空/失败误预测为成功</text>
+
+            <text x="12" y="146" font-size="13.5" font-weight="600" fill="#0E1726">校准后（加入部署失败）</text>
+            <rect x="200" y="128" width="24" height="26" rx="5" fill="#0E8A5F"/>
+            <text x="234" y="146" font-size="13.5" font-weight="700" fill="#0E8A5F" class="tabular">1 / 50</text>
+            <text x="200" y="170" font-size="13" fill="#4A5568">误判降至 1 次（降幅 90.9%），显著净化合成筛选</text>
+
+            <line x1="12" y1="196" x2="588" y2="196" stroke="rgba(15,23,38,0.11)" stroke-width="1"/>
+            <text x="12" y="224" font-size="13.5" font-weight="600" fill="#0E1726">相同真机预算下的最终策略收益归因：</text>
+            <text x="12" y="252" font-size="13.5" fill="#4A5568" class="tabular">仅模仿真实成功轨迹：75.2%  →  叠加校准后 WM 合成轨迹：86.8% (+11.6 pp)</text>
+          `;
+          takeaway.textContent = "结论：让世界模型见过真机失败轨迹，不是为了直接模仿失败动作，而是消除“无论怎么抓都会成功”的乐观幻觉，从而让合成想象数据真正产生正收益。";
+        } else {
+          svg.innerHTML = `
+            <text x="12" y="24" font-size="14" font-weight="700" fill="#0E1726">泛化脆弱性与“伪进化”归因反例定量指标</text>
+
+            <text x="12" y="64" font-size="13.5" fill="#0E1726">OneWM 未见组合任务 (RoboCasa365)</text>
+            <rect x="300" y="49" width="24" height="18" rx="4" fill="#C9303E"/>
+            <text x="334" y="63" font-size="13.5" font-weight="600" fill="#C9303E" class="tabular">7.00% (已见原子 68.78%)</text>
+
+            <text x="12" y="108" font-size="13.5" fill="#0E1726">Harness VLA 未见组合任务</text>
+            <rect x="300" y="93" width="42" height="18" rx="4" fill="#C9303E"/>
+            <text x="352" y="107" font-size="13.5" font-weight="600" fill="#C9303E" class="tabular">15.0% (已见任务 47.5%)</text>
+
+            <text x="12" y="152" font-size="13.5" fill="#0E1726">ASPIRE 移除持久技能库（仅保留重试）</text>
+            <rect x="300" y="137" width="16" height="18" rx="4" fill="#B8650A"/>
+            <text x="326" y="151" font-size="13.5" font-weight="600" fill="#B8650A" class="tabular">4% (完整技能库 31%)</text>
+
+            <text x="12" y="196" font-size="13.5" fill="#0E1726">RoboColosseum 跨 4 本体排名一致性</text>
+            <rect x="300" y="181" width="66" height="18" rx="4" fill="#1648D6"/>
+            <text x="376" y="195" font-size="13.5" font-weight="600" fill="#1648D6" class="tabular">Kendall W = 0.24</text>
+
+            <text x="12" y="240" font-size="13.5" fill="#0E1726">ScaleEvals 自动 VLM 裁判分歧底线</text>
+            <rect x="300" y="225" width="32" height="18" rx="4" fill="#4A5568"/>
+            <text x="342" y="239" font-size="13.5" font-weight="600" fill="#4A5568" class="tabular">~9.3% (人机一致率 90.7%)</text>
+          `;
+          takeaway.textContent = "结论：单一本体或同分布刷分难以代表真正的持续进化；新方法必须用未见组合留出集、同等重试次数控制以及人工复核校准来验证收益真实性。";
+        }
+      }
+
+      document.getElementById("auditTabs").addEventListener("click", (e) => {
+        const btn = e.target.closest(".seg-tab");
+        if (!btn) return;
+        activeAudit = btn.dataset.audit;
+        document.querySelectorAll("#auditTabs .seg-tab").forEach((t) => {
+          t.setAttribute("aria-selected", t === btn ? "true" : "false");
+        });
+        renderAudit();
+      });
+
+      renderAudit();
+    })();
+  </script>
+</body>
+</html>

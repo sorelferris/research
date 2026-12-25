@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#102945">
+  <title>RUA 与 VLA｜机器人操作可视化研究报告</title>
+  <meta name="description" content="用限时仿真、真实机械臂与逐轮试验记录，比较 RUA、VLA 和混合控制的部署条件。">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="research.css">
+</head>
+<body id="top">
+  <a class="skip" href="#timing">跳到实验</a>
+  <header class="mast"><div class="wrap navrow">
+    <a class="brand" href="#top"><span class="mark" aria-hidden="true"><b></b><b></b><b></b></span>机器人操作研究</a>
+    <nav aria-label="章节"><a href="#timing">限时实验</a><a href="#hardware">真机对照</a><a href="#cost">逐轮复盘</a><a href="#plan">工位估算</a><a href="#sources">文献</a></nav>
+    <a class="bundle" href="report.zip" download="RUA与VLA研究报告-图文包.zip">下载图文报告</a>
+  </div></header>
+  <main>
+    <section id="timing" class="intro">
+      <div class="wrap leadgrid">
+        <div class="dek">
+          <div class="eyebrow">RUA × VLA <span></span> 2026.12.12</div>
+          <h1>给机械臂 <span>15 秒</span>，<br>它还抓得准吗？</h1>
+          <p>同一批仿真任务，换一种计时规则，完成率就会改变。切换图表，看看把推理与工具等待算进来后，哪些系统还能按时放稳。</p>
+          <div class="verdict" aria-live="polite"><strong id="takeaway"></strong><p id="detail"></p></div>
+        </div>
+        <div class="study-panel">
+          <div class="chart-head">
+            <h2>任务完成率</h2>
+            <div class="toggle timepick" role="group" aria-label="切换时间规则"><button data-t="0" aria-pressed="false">不限时</button><button data-t="1" aria-pressed="true">限时 15 秒</button></div>
+          </div>
+          <div class="suite" role="group" aria-label="选择仿真任务"><button data-suite="0" aria-pressed="true">对话抓放 · 42 次</button><button data-suite="1" aria-pressed="false">温度分流 · 20 次</button></div>
+          <div id="dots"></div>
+          <div class="dot-note"><span>每格代表 1 次试验，按结果汇总</span><span>亮色为完成</span></div>
+          <p id="rule"></p>
+          <a class="cite" href="https://arxiv.org/html/2612.16356v1#S4.T2" target="_blank" rel="noopener">Unified-RUA · 表 2 与附录 C</a>
+        </div>
+      </div>
+    </section>
+    <section class="wrap bridge">
+      <details class="method"><summary>RUA 和 VLA 分别做什么？两者如何配合？</summary>
+        <div class="roles">
+          <article><h3>直接 RUA</h3><p>机器人使用智能体（Robot-Use Agent）通过工具查看现场、选定夹爪目标。规划器计算可行轨迹，执行后把新观测交回智能体。</p><a href="https://arxiv.org/html/2611.16009v1">JustRUA 的控制接口</a></article>
+          <article><h3>独立 VLA</h3><p>视觉–语言–动作模型（Vision-Language-Action Model）用画面、指令和可选的机器人状态预测动作。执行一段后，策略再看现场。</p><a href="https://arxiv.org/abs/2410.24164">π₀ 的连续动作块</a></article>
+          <article><h3>RUA 调用 VLA</h3><p>上层选择子目标，下层策略负责接触和搬运。以倒水为例，给出杯口应到达的位置，再检查预测轨迹，可以减少反复改写指令的次数。</p><a href="https://arxiv.org/html/2611.22584v1#S3.T6">InteractVLA 的几何接口</a></article>
+        </div>
+      </details>
+      <details class="method"><summary>任务怎样计分？为什么换个时限，结果就变了？</summary>
+        <div class="protocol">
+          <div><p>对话抓放要求先确认，再放稳。温度分流的两张初始图完全相同，必须查询温度再决定放置目标。两个套件分别评估，每种方法的分母相同。</p>
+          <p>不限时条件在推理时暂停仿真。限时条件按 20 Hz 计 300 步，包含推理和工具等待。下表为作者的回合中位时长。仅有这两个实测条件，无法估计其他截止时间的成功率。</p>
+          <table><thead><tr><th>方法</th><th>对话抓放</th><th>温度分流</th></tr></thead><tbody id="medians"></tbody></table></div>
+          <figure><img src="figures/mujoco.png" alt="相同画面下查询温度的分流实验，以及对话后抓取瓶子的实验"><figcaption>左为温度分流，右为对话抓放。图片引自 <a href="https://arxiv.org/html/2612.16356v1#S4.F5">Unified-RUA 图 5</a>。</figcaption>
+          <p>同一单卡复测中，Fast-RUA-27B 使用 RGB-D 和几何工具，Unified-RUA-4B 用 RGB 生成轨迹。两者的差距包含输入、模型与执行方式的影响。</p></figure>
+        </div>
+      </details>
+    </section>
+    <section class="wrap section" id="hardware">
+      <div class="heading"><h2>哪项改动在真机上有效？</h2><p>切换四项真机实验，分别检查后训练、目标信息和动作时机。每张图只比较同一研究中的方案。</p></div>
+      <div id="compare-explorer"></div>
+    </section>
+    <section class="bluewash"><div class="wrap section" id="recovery">
+      <div class="heading"><h2>积木掉了，先改哪一层？</h2><p>同一声“抓取失败”可能涉及定位、保持夹持或完成判断。选择实际现象，查看可用证据和下一轮对照。</p></div>
+      <div class="diagnosis">
+        <div class="cases" role="group" aria-label="切换失败现象">
+          <button data-case="0" aria-pressed="true">对准后抓空</button><button data-case="1" aria-pressed="false">试提后滑落</button><button data-case="2" aria-pressed="false">放错却报告成功</button>
+        </div>
+        <div id="diagnostic" aria-live="polite"></div>
+      </div>
+    </div></section>
+    <section class="wrap section" id="cost">
+      <div class="heading"><h2>失败占去了多少工位时间？</h2><p>PyRUA-Coder 的两项真机任务各连续录制 10 轮。点击柱子查看当轮末帧，输入复位时间，重算每次成功要分摊多少秒。</p></div>
+      <div id="trial-explorer"></div>
+      <div class="sourcebar"><a href="https://arxiv.org/html/2612.17172v1#S5.T7" target="_blank" rel="noopener">PyRUA-Coder · 表 7 与图 10–11</a><a id="csv" href="trials.csv" download="PyRUA-Coder-20轮试验.csv">下载 20 轮数据（CSV）</a></div>
+    </section>
+    <section id="plan" class="bluewash"><div class="wrap section plan-grid">
+      <div><h2>动作到达时，球走了多远？</h2><p>在匀速、单轴且没有预测补偿的条件下，目标位移等于速度乘以观测年龄。把采图、推理和动作排队的总延迟带入，估计工位需要的响应速度。</p>
+        <div class="controls">
+          <label for="speed">目标速度 <output id="speed-text" for="speed"></output></label><input type="range" id="speed" min="0" max="300" value="80" step="5">
+          <label for="age">采图到动作生效 <output id="age-text" for="age"></output></label><input type="range" id="age" min="0" max="500" value="150" step="5">
+          <label for="margin">允许的位置偏差 <output id="margin-text" for="margin"></output></label><input type="range" id="margin" min="1" max="40" value="8" step="1">
+        </div>
+        <button class="plain" id="reset-calc">恢复示例参数</button>
+      </div>
+      <div class="estimate">
+        <div class="eyebrow">工位估算 <span></span> 假设参数</div>
+        <div class="shift"><strong id="distance"></strong> mm</div>
+        <div class="gauge" aria-hidden="true"><div id="zone"></div><div id="point"></div></div>
+        <div class="scale"><span>采图位置</span><span id="end-label"></span></div>
+        <p id="advice" aria-live="polite"></p>
+        <small>淡青色表示可接受范围，圆点表示动作生效时的目标位置。模型未计入加速、标定误差、夹爪宽度变化与控制器跟踪误差。</small>
+      </div>
+    </div></section>
+    <section class="wrap section" id="sources">
+      <div class="heading"><h2>16 篇研究，逐项回查</h2><p>13 篇 12 月新作与 3 篇前期对照。按首发日期排列，链接定位到原表或方法章节。真机、仿真标签对应本报告引用的实验。</p></div>
+      <div class="source-controls"><div class="toggle" role="group" aria-label="筛选实验环境"><button data-filter="全部" aria-pressed="true">全部</button><button data-filter="真机" aria-pressed="false">真机</button><button data-filter="仿真" aria-pressed="false">仿真</button></div><input id="find" type="search" placeholder="搜索论文、任务或方法" aria-label="搜索论文、任务或方法"><output id="count" for="find"></output></div>
+      <div id="references"></div>
+      <div class="footnote"><p>本报告为定向文献综述，数据取自作者预印本。逐轮时间按论文图上的整秒数复算。详细报告另附台架试验矩阵、消息约定、评价分母和统计方法。</p><a href="report.zip" download="RUA与VLA研究报告-图文包.zip">下载 Markdown 与 7 张配图</a></div>
+    </section>
+  </main>
+  <footer><div class="wrap"><span>RUA 与 VLA 研究更新　2026 年 12 月 12 日</span><a href="#top">返回页首</a></div></footer>
+  <script src="research.js"></script>
+  <script src="compare.js"></script>
+  <script src="trials.js"></script>
+</body>
+</html>

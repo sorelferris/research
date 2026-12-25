@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f9f6">
+<title>RAX 深度研究报告 · 从仿真成绩到真机验收</title>
+<meta name="description" content="用配对测试、预算矩阵、真机任务与本地源码实测，判断机器人写下的程序能否适应新工位。">
+<link rel="stylesheet" href="report.css">
+<script defer src="report.js"></script>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+  <symbol id="i-arm" viewBox="0 0 28 28"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 23.5h12m-9 0 1.1-4.2 4.9-.1 1.5 4.3M9.2 17.7 6.7 11m4.8 6 7.4-7.1M8.4 8.1l8.7-.5M19.8 9.7l2.4 4.1m-1 1.2-.8 3 2.1 1.2m1.2-5.5 2.2 2.2-1 2.3"/><circle cx="7" cy="9.6" r="2.4"/><circle cx="10.8" cy="18" r="2.4"/><circle cx="19" cy="7.6" r="2.4"/></g></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M3 4.7c3.1-.9 6.1-.5 9 1.3 2.9-1.8 5.9-2.2 9-1.3v14c-3.2-.9-6.1-.4-9 1.3-2.9-1.7-5.8-2.2-9-1.3zM12 6v14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7.5 4.5 20 12 7.5 19.5Z"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m3 8 9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v16h17M8 16v-4m5 4V8m5 8V4"/></symbol>
+  <symbol id="i-cube" viewBox="0 0 24 24"><path d="m3.5 7 8.5-5 8.5 5v10L12 22l-8.5-5Zm0 0 8.5 5 8.5-5M12 12v10"/></symbol>
+  <symbol id="i-time" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M12 10v4l2.6 1.6M9 2h6m-3 0v4m6 1 2-2"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5m-3-14-2 18"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5zM14 3v6h5M8 13h8m-8 4h6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+</defs></svg>
+<a class="skip" href="#stress">跳到配对实验</a>
+<header class="top"><div class="shell nav">
+<a href="#intro" class="brand" aria-label="RAX Lab 研究报告首页"><span class="mark"><svg aria-hidden="true"><use href="#i-arm"/></svg></span><b>RAX<span> Lab</span></b><span class="brand-note">深度研究报告</span></a>
+<nav aria-label="章节"><a href="#stress">场景变化</a><a href="#budget">探索预算</a><a href="#adapt">程序修复</a><a href="#contact">真机对照</a><a href="#field">复现验收</a></nav>
+<button type="button" data-read="0" class="read"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg>阅读全文</button>
+</div></header>
+<main id="intro" class="shell">
+<section class="hero" aria-labelledby="title">
+ <div class="lead">
+ <div class="kicker">ROBOT AGENT EXPLORATION <time datetime="2026-12-12">2026.12.12</time></div>
+ <h1 id="title">机器人学会了，<br><span>换个环境还行吗？</span></h1>
+ <p>RAX 让智能体把试错经验写成控制程序。挪动相机、改变光照，再看同一份程序在哪一步失手。</p>
+ <div class="actions"><a class="primary" href="#stress">查看实验数据</a><a class="outline" href="index.html#deployment"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>部署手册</a></div>
+ </div>
+ <figure class="cover"><img src="research/hanoi.jpg" fetchpriority="high" width="1672" height="941" alt="两只灵巧手协同提起红色圆盘，左右两侧分别放置小黄盘和大蓝盘。"><figcaption>双手汉诺塔 · AI 场景示意</figcaption></figure>
+</section>
+<section id="stress" class="study">
+ <div class="eyebrow">独立复现 <span></span> DEXJOCO</div>
+ <div class="section-title"><h2>同一份程序，六种变化</h2><a class="source" href="https://github.com/TheShiningVampire/RaX-reproduction/blob/c2a1fb3769dc32483f152e9c121424e8c0e34b01/results/summary.json" target="_blank" rel="noopener">复现原始数据</a></div>
+ <p class="intro">第二版汉诺塔程序在原场景中成功了 73 次。选择一种变化，查看同一组 75 个布局的结果。</p>
+ <div class="split">
+ <div class="test-controls"><div class="table-label"><span>测试条件</span><span>成功次数</span></div><div id="stress-list"></div></div>
+ <div class="transition" aria-live="polite" aria-atomic="true" id="transition"></div>
+ </div>
+ <div class="note"><b>两次探索有什么区别？</b><p>第一版练了 8 回合，成功 82/150。复现者保留代码再练 6 回合，改成右手先抓、左手再抓，第二版成功 145/150。上图专门看第二版在前 75 个布局上的表现。</p><button data-read="4">查看手指干涉的复盘</button></div>
+</section>
+<section id="budget" class="study">
+ <div class="eyebrow">原论文复算 <span></span> DEXJOCO</div>
+ <div class="section-title"><h2>多练几轮，哪些任务退步了？</h2><a class="source" href="https://arxiv.org/html/2610.22496v1#S5.T5" target="_blank" rel="noopener">论文表 5 和表 17</a></div>
+ <p class="intro">每项任务在各档预算下独立探索，交卷后测试 150 局。选择任意格子，与前一档预算对比。</p>
+ <div class="gridbox"><div class="heat" id="heat"></div>
+ <aside class="focus-panel"><div id="budget-detail" aria-live="polite"></div><div class="average"><h3>从 8 到 16 回合</h3><div id="slices" class="segmented"><button aria-pressed="true">全部任务</button><button aria-pressed="false">去掉组装</button></div><div id="recalc" aria-live="polite"></div></div></aside></div>
+ <details class="explain"><summary>论文里“领先 37.4 分”是怎么算的？</summary>
+ <p>先算每个基准与所选学习型模型的分差，再对五组等权平均。图中各项既有成功率，也有阶段得分与目标完成比例。</p>
+ <div class="segmented" id="scope"><button aria-pressed="true">摘要口径</button><button aria-pressed="false">换任务范围和对照</button></div>
+ <div id="margin" aria-live="polite"></div><button data-read="2" class="link">核对基准、示范和测试条件</button></details>
+</section>
+<section id="adapt" class="study">
+ <div class="eyebrow">布局迁移 <span></span> LIBERO-PRO</div>
+ <div class="section-title"><h2>补练 23 回合，救回了哪些任务？</h2><a class="source" href="https://arxiv.org/html/2610.22496v1#S11.SS4" target="_blank" rel="noopener">论文表 19 和图 21</a></div>
+ <p class="intro">40 项任务里，智能体选了 5 项继续探索。勾选不同任务，复算它们对全部 2,000 次测试的贡献。</p>
+ <div class="repair"><div id="adapt-list"></div><div class="repair-total"><div id="total" aria-live="polite"></div><div class="quick"><button id="best-three">只看增益前三项</button><button id="show-all">恢复全部</button></div></div></div>
+ <div class="note"><b>同样只是换了位置</b><p>柜子换边后，旧程序仍朝原来的方向找抽屉。补上镜像坐标转换、修正面板识别，成功数从 0 恢复到 50。放杯关门的任务只恢复到 1，仍需排查失败在哪一步。</p><button data-read="5">查看修复细节</button></div>
+</section>
+<section id="contact" class="study">
+ <div class="eyebrow">第三方真机实验 <span></span> SHARPA NORTH</div>
+ <div class="section-title"><h2>夹起苹果和拧开瓶盖，差在哪儿？</h2><a class="source" href="https://arxiv.org/html/2612.14378v1#S3" target="_blank" rel="noopener">DaP 论文图 3</a></div>
+ <p class="intro">同一模型、同一机器人接口，每个条件各尝试 10 次。DaP 还可以从 300 小时遥操作数据中调用接触动作片段。</p>
+ <div class="compare-controls"><div class="segmented" id="mix"><button aria-pressed="true">全部条件</button><button aria-pressed="false">只看取放</button><button aria-pressed="false">只看拧盖</button><button aria-pressed="false">取盐八步</button></div><div class="keys"><span>RAX</span><span>DaP</span></div></div>
+ <div class="comparison"><div id="pair-bars"></div><aside id="mix-stat" aria-live="polite"></aside></div>
+ <details class="explain"><summary>原作者的炸锅、插销和移动操作，分别有多少人工参与？</summary><div class="examples"><div><h3>空气炸锅</h3><p>程序在开发中试了九轮，作者明确标出四轮无人干预成功。人负责轮间复位。第 2 轮曾碰到相机而停机。</p></div><div><h3>0.1 毫米间隙插销</h3><p>三种插销均有成功记录，依赖公开 CAD、接触反馈与人工监督。间隙不是机械臂的绝对定位精度。</p></div><div><h3>移动整理</h3><p>三次试验都完成了六个子任务，操作员一直参与。第三轮耗时 98 分钟，控制器故障后需要重新授权。</p></div></div><button class="link" data-read="6">核对逐轮记录与计时</button></details>
+</section>
+<section id="field" class="study">
+ <div class="eyebrow">本地软件验证 <span></span> 现场试验设计</div>
+ <div class="section-title"><h2>程序跑完了，任务就算成功吗？</h2><button class="link" data-read="8">复跑代码与版本</button></div>
+ <p class="intro">本次运行了 Franka 和 LIBERO 的离线测试，共 193 项通过，1 项因缺少 NVENC 跳过。以下用合成记录核对两个判定函数，未连接真机。</p>
+ <div class="field-grid">
+  <article class="panel"><h3>切换排练结果</h3><div id="cases" class="choices"></div><div id="outcomes" aria-live="polite"></div><a class="source" href="https://github.com/robot-agent-exploration/rax/blob/1767412c5300b9358059ae6a39740c3c28d2b8b9/services/controller/supervisor.py#L47-L71" target="_blank" rel="noopener">查看真实源码判据</a></article>
+  <article class="panel"><h3>试多少次，才有把握？</h3><p>假设版本固定、各次独立同分布，且没有观察到失败。拖动滑块，查看单侧 95% 置信上限。</p>
+   <label for="trials">预先约定的试验次数 <output id="trial-count" for="trials"></output></label><input id="trials" type="range" min="1" max="500" value="20"><div class="quick" id="presets"><button>20 次</button><button>59 次</button><button>100 次</button><button>299 次</button></div>
+   <div id="confidence" aria-live="polite"></div><button class="link" data-read="9">查看公式和分组方案</button>
+  </article>
+ </div>
+ <div class="take"><h3>带回自己的工位</h3><p>先用同一组布局测试定位、光照、视角和外观，分开记录任务成功、人工接管和停止原因。下载的空白表含 5 组、每组 20 个试次，同一布局编号对应五种条件，每轮随机排序。</p><div class="actions"><button class="primary" id="csv">下载试验记录表</button><a href="index.html#deployment" class="outline">查看四条部署路线</a></div></div>
+</section>
+</main>
+<footer><div class="shell end"><span>RAX Lab　·　研究截至 2026 年 12 月 12 日</span><button class="link" data-read="7">延伸研究</button><a href="research/RAX-report.zip" download="RAX 深度研究报告（图文包）.zip" class="link">下载 Markdown 图文包</a><a href="#intro" class="link">回到顶部</a></div></footer>
+<dialog id="reader" aria-labelledby="reading"><div class="reader-head"><strong id="reading">RAX 深度研究报告</strong><a href="research/RAX-report.zip" download="RAX 深度研究报告（图文包）.zip" class="link">下载图文包</a><button id="close" aria-label="关闭全文"><svg class="icon"><use href="#i-x"/></svg></button></div>
+<div class="read-body"><aside id="toc" aria-label="全文目录"></aside><article id="full"><h1>RAX 深度研究报告｜机器人学会了什么，换个现场还能用吗？</h1>
+<p><strong>研究截止 2026 年 12 月 12 日</strong>　｜　主论文《Scaling Online Exploration for Robot Agents》v1　｜　软件验证覆盖 Franka、LIBERO 原生分支和 RB‑Y1 替身测试</p>
+<p>一个机器人能在 75 种摆法里成功 73 次。保持物体摆法，只移动相机，成功数变成 29。保持相机，改掉圆盘的颜色，成功数变成 0。三次运行用的是同一份程序。这个来自第三方汉诺塔复现的结果，比一个总分更接近落地时要问的问题。<strong>程序究竟学会了按大小找盘子，还是学会了找某种颜色？</strong> <a target="_blank" rel="noopener" href="https://github.com/TheShiningVampire/RaX-reproduction/blob/c2a1fb3769dc32483f152e9c121424e8c0e34b01/results/summary.json">复现数据</a></p>
+<p><img width="1672" height="941" loading="lazy" src="research/hanoi.jpg" alt="双手机器人操作三色汉诺塔的原理示意图" /></p>
+<p>上图为 AI 场景示意。真实仿真中，两只手需要把中盘和小盘依次叠到大盘上，完成汉诺塔的最后两步。下文统计图按公开数据重绘。<a target="_blank" rel="noopener" href="https://arxiv.org/html/2610.22496v1#S11.SS2">原论文图 15–17</a></p>
+<h2>先看结论</h2>
+<p><strong>值得先试的环境</strong>是工位相对稳定、状态能测量、错误能定位、试错后易于复位的操作。第一项实验可以让机械臂把同一类零件放入托盘，再只换位置、照明、视角或外观。保留每次的检测结果、动作版本和最终状态，才看得出成功率是在哪一步掉下来的。</p>
+<table>
+<thead>
+<tr>
+<th>要做的决定</th>
+<th>目前的证据</th>
+<th>对部署的含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>要不要多给探索时间</td>
+<td>DexJoCo 从 4 到 8 回合，11 项平均增加 42.1 个百分点。从 8 到 16 回合只增加 4.4 点，5 项退步</td>
+<td>留足预算比较多个独立版本。用开发集选版，另留盲测集</td>
+</tr>
+<tr>
+<td>换环境是否值得再练</td>
+<td>LIBERO-Pro 追加 23 回合，净增 169 次成功，87.0% 的增量来自三项</td>
+<td>先找能解释一批失败的共同原因，再投入回合</td>
+</tr>
+<tr>
+<td>灵巧手能否直接接入</td>
+<td>第三方真机对照中，RAX 在闪光取放成功 9/10，在三种拧盖任务共 0/30</td>
+<td>先验证接触、滑移与重新抓取，再组合长任务</td>
+</tr>
+<tr>
+<td>软件通过能否当作验收</td>
+<td>本次读码与函数测试发现，排练判定允许任务明确失败，某验机脚本还能捕获异常后正常退出</td>
+<td>将“进程结束、程序可提交、任务成功、无人介入”分开记录</td>
+</tr>
+</tbody>
+</table>
+<p>文中“论文报告”来自作者的实验。“第三方”指别的团队或个人按自己的协议运行。“复算”指从公布的单元格或汇总记录推导。“本地验证”用真实仓库代码及模拟输入，覆盖软件逻辑。最后两节的试验设计与门槛属于工程建议。本文没有重新运行机器人仿真、调用大模型探索或连接实体机械臂。</p>
+<h2>1　从一个动作看清 RAX 的学习过程</h2>
+<h3>为什么要保存程序</h3>
+<p>想象第一次抓取时，两个手指刚好落在圆盘边缘。要是只保存关节角，下一次桌面抬高，手就可能提前撞上盘面。要是保存“从深度图找盘面、估计圆心、把指尖对准盘边、抬起后再量高度”，被保留的就是<strong>如何根据当前观测决定下一步</strong>。大模型参数保持冻结，能改变的是工作区里的程序、技能、标定估计和失败笔记。<a target="_blank" rel="noopener" href="https://arxiv.org/html/2610.22496v1#S3">论文 §3</a></p>
+<p>在论文的汉诺塔实验中，智能体先动手指，用腕相机测量指尖相对法兰的位置，再试不同的抓法。它需要判断圆盘是否离开支撑面、是否仍套在柱子上，以及两只手会不会互相干扰。这些判断一旦写进程序，就可以在每次运行中重新计算。<strong>“冻结代码”和“动作固定”是两回事。</strong> <a target="_blank" rel="noopener" href="https://arxiv.org/html/2610.22496v1#S11.SS2">论文 §11.2</a></p>
+<table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>谁在作决定</th>
+<th>留下什么</th>
+<th>最容易被忽略的事</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>交互探索</td>
+<td>编程智能体看图、写脚本、调用机器人接口</td>
+<td>观测、假设、动作记录、候选函数</td>
+<td>探索本身要占用机器人和场地，还要复位</td>
+</tr>
+<tr>
+<td>独立排练</td>
+<td>智能体暂停，让已登记的程序独自跑一局</td>
+<td>程序快照、退出状态、任务判定</td>
+<td>排练和探索共用回合预算</td>
+</tr>
+<tr>
+<td>正式评测</td>
+<td>由基准指定，可能为程序独跑，也可能让智能体参与</td>
+<td>冻结版本在保留布局上的得分和失败记录</td>
+<td>要说清楚评测时还能看到什么、能否改策略</td>
+</tr>
+<tr>
+<td>现场适配</td>
+<td>从旧工作区继续分析失败，产生新版本</td>
+<td>新旧代码差异、适用条件、回归测试结果</td>
+<td>在某组布局上改过代码后，应把它归入开发数据</td>
+</tr>
+</tbody>
+</table>
+<p>实际调用可以按四层理解。编程智能体或程序发出目标，MCP 工具把目标交给服务，后端将请求翻译成平台动作，底层控制器执行。Franka 有任务空间移动和夹爪接口，DexJoCo 接收法兰目标与手指关节，HumanoidArena 依赖全身跟踪器。换机器人要对齐的是坐标系、时间、可调用动作、观测和停止语义。即使 Python 的函数名一样，物理含义也可能不同。<a target="_blank" rel="noopener" href="https://arxiv.org/html/2610.22496v1#S4.T1">论文表 1</a> · <a target="_blank" rel="noopener" href="https://github.com/robot-agent-exploration/rax/blob/main/docs/REAL_ROBOT_ADAPTATION.md">真机适配接口</a></p>
+<h3>一次抓偏应怎样变成可复用的经验</h3>
+<p>下面是工作站设计示意，函数名由本文定义。把新观测与旧状态绑定，可以区分“抓完了”和“真的拿到了”。</p>
+<pre><code class="language-python">def lift_once(task, sensor, robot, verifier):
+    before = sensor.measure(task.object_id)
+    if not before.fresh or not before.confident:
+        return &quot;needs_observation&quot;
+    plan = robot.plan_lift(before.pose)
+    if not plan.approved:
+        return &quot;blocked&quot;
+    receipt = robot.execute(plan)
+    after = sensor.measure_after(receipt.end_time, task.object_id)
+    if not after.fresh:
+        return &quot;unverified&quot;
+    return verifier.classify_lift(before, after, receipt)
+</code></pre>
+<p>最有用的日志往往只有两张图和一段时间戳。第一张说明当时把什么当成目标，第二张说明动作后目标去了哪里。若控制器记录夹爪已经闭合，但物体高度没有变化，下一步应检查抓点、夹爪开度和滑移。若第二张其实来自动作之前，应先修观测同步。两类原因需要完全不同的改动。</p>
+<h2>2　平均领先 37.4 分，到底比较了什么？</h2>
+<p>论文摘要的这个数字来自五个基准。每个基准先算 RAX 与所选学习型模型的差，再把五个差值等权平均。下表按附录 13 的统计范围还原，展示值沿用论文精度。<a target="_blank" rel="noopener" href="https://arxiv.org/html/2610.22496v1#S13">论文附录 13</a></p>
+<table>
+<thead>
+<tr>
+<th>基准与统计范围</th>
+<th style="text-align:right">RAX</th>
+<th style="text-align:right">对照</th>
+<th style="text-align:right">分差</th>
+<th>实际测量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RoboDojo，7 项</td>
+<td style="text-align:right">78.3</td>
+<td style="text-align:right">VPP2 24.9</td>
+<td style="text-align:right">+53.4</td>
+<td>每项 30–50 个未见布局，部分任务给阶段分</td>
+</tr>
+<tr>
+<td>BEHAVIOR-1K，6 项</td>
+<td style="text-align:right">46.5</td>
+<td style="text-align:right">Robot Learning Collective 8.2</td>
+<td style="text-align:right">+38.3</td>
+<td>每项 10 个公开测试实例，按满足的目标比例计 Q-score</td>
+</tr>
+<tr>
+<td>HumanoidArena，7 项</td>
+<td style="text-align:right">89.8</td>
+<td style="text-align:right">WB-WAM 81.9</td>
+<td style="text-align:right">+7.9</td>
+<td>每项 60 次，按任务取所测最大预算</td>
+</tr>
+<tr>
+<td>DexJoCo，5 项双臂</td>
+<td style="text-align:right">94.3</td>
+<td style="text-align:right">ME-Dex 48.8</td>
+<td style="text-align:right">+45.5</td>
+<td>每项 150 个布局，32 回合档</td>
+</tr>
+<tr>
+<td>LIBERO-Pro，40 项</td>
+<td style="text-align:right">84.4</td>
+<td style="text-align:right">VPP2 42.3</td>
+<td style="text-align:right">+42.1</td>
+<td>位置扰动，允许选择性适配。RAX 每项 50 个状态，VPP2 每项 10 个</td>
+</tr>
+</tbody>
+</table>
+<p><strong>复算</strong>　(53.4 + 38.3 + 7.9 + 45.5 + 42.1) ÷ 5 = 37.44 分。五个基准各占 20%，因此一个包含 6 项家务的基准与一个包含 40 项桌面任务的基准权重相同。把这个数换成“每 100 次真机操作多成功 37 次”会改变指标含义。</p>
+<p>如果研究问题改成“DexJoCo 用全 11 项，LIBERO-Pro 允许和另一种编程智能体比较”，两项分差分别变成 31.4 和 21.2。保持另外三项不变，五项平均为 <strong>30.44 分</strong>。这是本文的敏感性分析。ASPIRE 可以在特定扰动上开发，探索协议也不同，两个汇总各有适用范围。<a target="_blank" rel="noopener" href="https://arxiv.org/html/2610.22496v1#S5.T5">表 5、6</a> · <a target="_blank" rel="noopener" href="https://arxiv.org/html/2610.22496v1#S12">ASPIRE 的开发预算</a></p>
+<h3>哪些信息会改变对结果的判断</h3>
+<ul>
+<li><strong>是否使用动作示范？</strong> DexJoCo 和 LIBERO 的智能体可看三张人类完成任务的末帧。HumanoidArena 主结果每任务用了三条含动作的示范。去掉其中的动作、同时把预算范围由 32–128 改为 64–256，均值为 81.9%，原设定为 89.8%。两项条件一起变了，不能把差额全部归给示范。<a target="_blank" rel="noopener" href="https://arxiv.org/html/2610.22496v1#S5.T10">表 10</a> · <a target="_blank" rel="noopener" href="https://arxiv.org/html/2610.22496v1#S10.SS6">任务输入</a></li>
+<li><strong>评测阶段谁在场？</strong> BEHAVIOR-1K 只有装书任务由程序独跑。另五项有智能体参与，其中整理物品、清理食物和整理桌面还使用了同任务其余九个测试实例上纯程序表现的评审报告。作者在答疑中确认使用辅助抓取模式。该结果测量的是这些条件下的任务完成程度。<a target="_blank" rel="noopener" href="https://arxiv.org/html/2610.22496v1#S10.SS4">附录 10.4</a> · <a target="_blank" rel="noopener" href="https://github.com/robot-agent-exploration/rax/issues/7#issuecomment-6648077231">作者答疑</a></li>
+<li><strong>所谓“128 回合”怎样汇总？</strong> 总图在缺测处沿用较小预算的最近结果，LIBERO-Pro 归入 16 回合档。4 至 128 回合的约 25 至 79 分是拼合的趋势图。若要估算自己的时间成本，应看同一任务实际消耗的回合与时长。<a target="_blank" rel="noopener" href="https://arxiv.org/html/2610.22496v1#S13">汇总规则</a></li>
+<li><strong>相机条件有多理想？</strong> 作者确认仿真没有额外注入传感器噪声。RoboDojo 四组相同预算对照里，RGB-D 均值 31.1 分，纯 RGB 为 13.8 分。后者还去掉依赖深度的几何工具。17.3 分反映整个感知配置的差异，无法直接换算成采购某台相机的收益。<a target="_blank" rel="noopener" href="https://arxiv.org/html/2610.22496v1#S5.T8">表 8</a> · <a target="_blank" rel="noopener" href="https://github.com/robot-agent-exploration/rax/issues/5#issuecomment-6525679343">作者答疑</a></li>
+</ul>
+<h2>3　多给几次机会，真的能让程序更可靠吗？</h2>
+<p><img width="1848" height="1170" loading="lazy" src="research/dex.png" alt="DexJoCo 11 项任务在五个探索预算下的成功率热力图" /></p>
+<p>DexJoCo 的 rand-obj 设置会变化物体摆放和桌高。每个任务、每个预算档都从空工作区开始一次探索，之后在 3 个种子、每个 50 个布局上运行交卷的程序。<strong>150 局测的是这份程序适应不同布局的能力。要知道重新探索能否再写出同样好的程序，需要更多独立会话。</strong> 此外，RAX 在动作送达时才推进模拟时间，官方客户端为异步，真机部署还应单测延迟。<a target="_blank" rel="noopener" href="https://arxiv.org/html/2610.22496v1#S5.T5">论文表 5</a> · <a target="_blank" rel="noopener" href="https://arxiv.org/html/2610.22496v1#S10.SS6">评测过程与表 17</a></p>
+<table>
+<thead>
+<tr>
+<th style="text-align:right">每任务预算</th>
+<th style="text-align:right">平均成功率</th>
+<th style="text-align:right">11 项交互 + 排练</th>
+<th style="text-align:right">用掉的回合 / 上限</th>
+<th style="text-align:right">提前交卷</th>
+<th style="text-align:right">单会话耗时中位数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:right">2</td>
+<td style="text-align:right">31.9%</td>
+<td style="text-align:right">11 + 11</td>
+<td style="text-align:right">22 / 22</td>
+<td style="text-align:right">0 项</td>
+<td style="text-align:right">0.70 小时</td>
+</tr>
+<tr>
+<td style="text-align:right">4</td>
+<td style="text-align:right">44.8%</td>
+<td style="text-align:right">26 + 18</td>
+<td style="text-align:right">44 / 44</td>
+<td style="text-align:right">0 项</td>
+<td style="text-align:right">1.05 小时</td>
+</tr>
+<tr>
+<td style="text-align:right">8</td>
+<td style="text-align:right">86.9%</td>
+<td style="text-align:right">57 + 29</td>
+<td style="text-align:right">86 / 88</td>
+<td style="text-align:right">2 项</td>
+<td style="text-align:right">1.34 小时</td>
+</tr>
+<tr>
+<td style="text-align:right">16</td>
+<td style="text-align:right">91.3%</td>
+<td style="text-align:right">93 + 67</td>
+<td style="text-align:right">160 / 176</td>
+<td style="text-align:right">5 项</td>
+<td style="text-align:right">1.52 小时</td>
+</tr>
+<tr>
+<td style="text-align:right">32</td>
+<td style="text-align:right">96.7%</td>
+<td style="text-align:right">179 + 101</td>
+<td style="text-align:right">280 / 352</td>
+<td style="text-align:right">8 项</td>
+<td style="text-align:right">1.76 小时</td>
+</tr>
+</tbody>
+</table>
+<p>预算只规定交互和排练合用的总数，智能体自己分配。作者补充，在 4 回合档的 11 项任务里，1 项用了 1 次交互加 3 次排练，5 项各用 2 加 2，另 5 项各用 3 加 1。因此，把 8 回合配置成 8 次交互再送 8 次免费排练，会把实际预算翻倍。<a target="_blank" rel="noopener" href="https://github.com/robot-agent-exploration/rax/issues/6#issuecomment-6569304149">作者给出的逐任务分配</a></p>
+<h3>把平均数拆成 44 个相邻比较</h3>
+<p>按表 5 的显示值逐行比较，每个任务有四次预算翻倍。<strong>21 次更好，12 次变差，11 次持平。</strong> 这些观察包含会话随机性和不同的程序选择。它们既不能估计“某程序多练一次会退步”的概率，也不提供训练因果效应。</p>
+<table>
+<thead>
+<tr>
+<th>预算变化</th>
+<th>提高 / 降低 / 持平</th>
+<th style="text-align:right">均值变化</th>
+<th>需要追看的任务</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2 到 4</td>
+<td>2 / 4 / 5</td>
+<td style="text-align:right">+12.9 点</td>
+<td>汉诺塔 0 到 100，夹钳 36.7 到 2.7</td>
+</tr>
+<tr>
+<td>4 到 8</td>
+<td>7 / 2 / 2</td>
+<td style="text-align:right">+42.1 点</td>
+<td>折眼镜 0 到 100，双手组装仍为 0</td>
+</tr>
+<tr>
+<td>8 到 16</td>
+<td>4 / 5 / 2</td>
+<td style="text-align:right">+4.4 点</td>
+<td>双手组装 0 到 96，折眼镜 100 到 55.3</td>
+</tr>
+<tr>
+<td>16 到 32</td>
+<td>8 / 1 / 2</td>
+<td style="text-align:right">+5.4 点</td>
+<td>双手组装从 96 降至 72</td>
+</tr>
+</tbody>
+</table>
+<p>最容易误判的是 8 到 16 这一档。若暂时拿掉双手组装，另外十项的均值从 95.60% 变成 90.87%。组装这一项的突破，足以掩盖其余任务整体下降。现场若恰好只做组装，最该保留的是 16 档候选，随后用新的盲测集验证。<strong>按任务保存版本，并把所有候选在同一开发集上比较，比只保存最后一个文件更可靠。</strong></p>
+<p>并行探索也有类似现象。烤吐司任务在同为 32 回合预算下，Codex 从 1 个智能体、1 个环境改为 2 个智能体、2 个环境，交卷时间从 14.2 小时缩到 9.2 小时。32 个未见场景中，整项成功率从 40.6% 升到 56.3%，阶段得分却从 66.4 降到 65.6。若交付要求必须完整烤好吐司，应把整项成功率放在最前面。并行还增加了同时占用的资源。<a target="_blank" rel="noopener" href="https://arxiv.org/html/2610.22496v1#S5.T7">论文表 7</a></p>
+<h2>4　让同一个程序面对六种变化</h2>
+<p>第三方复现者在汉诺塔上用 8 回合得到 <strong>82/150</strong>，原论文同档为 <strong>150/150</strong>。之后保留代码和笔记再练 6 回合，得 <strong>145/150</strong>。第二个数字回答了“能否从已有经验继续修”，其预算、工作区和评测集接触历史都与初次探索有别。复现没有启用 Gemini 工具，且每种设置只有一条探索路径，现有信息无法把首次差距归因于单个因素。<a target="_blank" rel="noopener" href="https://github.com/TheShiningVampire/RaX-reproduction/tree/c2a1fb3769dc32483f152e9c121424e8c0e34b01">复现仓库</a> · <a target="_blank" rel="noopener" href="https://github.com/TheShiningVampire/RaX-reproduction/blob/c2a1fb3769dc32483f152e9c121424e8c0e34b01/results/summary.json">原始汇总</a></p>
+<p><strong>最能讲明白机制的，是手指挡住了另一只手。</strong> 首版 68 次失败中，46 次涉及右手没有抓住红盘。复现记录显示，两手同步闭合时，左手伸直的手指挡住右手食指。下一版改为先右后左，还修改了重抓时重新定位的逻辑。因此，改善可能来自几处协同修改。单独验证闭合顺序的作用，还需要让两个版本只差这一处。<a target="_blank" rel="noopener" href="https://github.com/TheShiningVampire/RaX-reproduction/blob/c2a1fb3769dc32483f152e9c121424e8c0e34b01/notes/session2_continuation.md">续练笔记与程序差异</a></p>
+<p><img width="1848" height="808" loading="lazy" src="research/paired.png" alt="汉诺塔配对测试，质量、纹理、照明、相机、组合视觉和圆盘换色对结果的影响" /></p>
+<p>复现者把第二版固定，在前 75 个布局上逐一改变条件。对照组成功 73 次。配对的好处是可以追问，原来做对的哪几次坏掉了，原来做错的又有几次碰巧变好了。</p>
+<table>
+<thead>
+<tr>
+<th>条件</th>
+<th style="text-align:right">改变后成功</th>
+<th style="text-align:right">原成功转失败</th>
+<th style="text-align:right">原失败转成功</th>
+<th style="text-align:right">相对对照净变化</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>圆盘质量 ±25%</td>
+<td style="text-align:right">72/75</td>
+<td style="text-align:right">3</td>
+<td style="text-align:right">2</td>
+<td style="text-align:right">−1</td>
+</tr>
+<tr>
+<td>新桌面纹理</td>
+<td style="text-align:right">66/75</td>
+<td style="text-align:right">7</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">−7</td>
+</tr>
+<tr>
+<td>新光照</td>
+<td style="text-align:right">53/75</td>
+<td style="text-align:right">21</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">−20</td>
+</tr>
+<tr>
+<td>相机换位</td>
+<td style="text-align:right">29/75</td>
+<td style="text-align:right">45</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">−44</td>
+</tr>
+<tr>
+<td>相机、光照、纹理同时变化</td>
+<td style="text-align:right">14/75</td>
+<td style="text-align:right">60</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">−59</td>
+</tr>
+<tr>
+<td>只改圆盘颜色</td>
+<td style="text-align:right">0/75</td>
+<td style="text-align:right">73</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">−73</td>
+</tr>
+</tbody>
+</table>
+<p>以相机为例，原来成功的 73 次里保住 28 次，原来失败的两次里有一次变好，合计 29 次。质量变化只净少一次，但有五个布局发生翻转。<strong>平均数相近也可能掩盖完全不同的失败列表。</strong> 换色补丁保留尺寸，改了圆盘材质的颜色。可证伪的下一步是用尺寸、轮廓和相对高度判断盘子身份，再拿从未用来改程序的新颜色测试。当前表格没有测这种改法的收益。<a target="_blank" rel="noopener" href="https://github.com/TheShiningVampire/RaX-reproduction/blob/c2a1fb3769dc32483f152e9c121424e8c0e34b01/patches/0001-dexjoco-perturbation-hooks.patch">扰动实现</a></p>
+<h2>5　补练 23 回合，为什么有的任务能救回来，有的几乎没动？</h2>
+<p>LIBERO 和 LIBERO-Pro 都有四组任务，每组 10 项，每项 50 个状态。把表 6 各分组的百分比乘 500，可还原下表。标准布局和扰动布局属于不同评测条件，最后两列在同一扰动条件下可比。<a target="_blank" rel="noopener" href="https://arxiv.org/html/2610.22496v1#S5.T6">论文表 6</a></p>
+<table>
+<thead>
+<tr>
+<th>任务组</th>
+<th style="text-align:right">标准布局</th>
+<th style="text-align:right">扰动后直接执行</th>
+<th style="text-align:right">扰动后允许补练</th>
+<th style="text-align:right">净增成功</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spatial 空间</td>
+<td style="text-align:right">496</td>
+<td style="text-align:right">396</td>
+<td style="text-align:right">396</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>Object 物体</td>
+<td style="text-align:right">500</td>
+<td style="text-align:right">500</td>
+<td style="text-align:right">500</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>Goal 目标</td>
+<td style="text-align:right">493</td>
+<td style="text-align:right">367</td>
+<td style="text-align:right">435</td>
+<td style="text-align:right">68</td>
+</tr>
+<tr>
+<td>Long 长任务</td>
+<td style="text-align:right">481</td>
+<td style="text-align:right">256</td>
+<td style="text-align:right">357</td>
+<td style="text-align:right">101</td>
+</tr>
+<tr>
+<td>合计</td>
+<td style="text-align:right">1,970</td>
+<td style="text-align:right">1,519</td>
+<td style="text-align:right">1,688</td>
+<td style="text-align:right">169</td>
+</tr>
+</tbody>
+</table>
+<p>标准布局 98.5%，位置扰动后为 75.95%（论文显示 76.0%），适配后为 84.4%。从原始计数算，补练带来 <strong>8.45 个百分点</strong>，相当于追回最初 451 次成功差额的 37.5%。这里计算的是不同条件的总数差，不能识别具体哪一个布局从失败翻为成功。</p>
+<p><img width="1848" height="762" loading="lazy" src="research/adapt.png" alt="五个追加探索任务的净增成功数对比" /></p>
+<p>子智能体看现有代码、扰动任务描述和第一帧，判断哪些任务需要补练。它只选了 40 项中的 5 项，分别用了 5、5、4、5、4 回合。Long 3、Long 8 和 Goal 1 各净增 50、50、47 次，合计 <strong>147/169，约 87.0%</strong>。Goal 5 净增 21 次，Long 9 只净增 1 次。未选择的 35 项缺乏同预算补练对照，因此还无法知道选择器错过了多少可修复的任务。<a target="_blank" rel="noopener" href="https://arxiv.org/html/2610.22496v1#S11.SS4">附录表 19、图 21</a></p>
+<p><strong>抽屉案例说明了什么时候值得补练。</strong> 柜子被放到桌子另一侧，抽屉开向也反了。旧程序假定它只朝一个方向开，50 局全败，其中 38 局第一步就因找不到面板停止。程序后来根据点云判断柜子在哪一侧，用 36 行代码统一变换位置、方向和动作，还缩小了面板检测范围，避免把酒瓶识别成抽屉。原来的抓、拉、放、关流程得以复用，五回合后 50 局全部成功。</p>
+<p><strong>反例是杯子放进微波炉再关门。</strong> 四回合后从 0/50 到 1/50。表格不能说明问题出在识别、抓取、放入还是关门。若这就是自己的工位，先把每个阶段的入口和出口分别计数，再决定补练哪一步。用抽屉已经验证过的原因替这个任务下诊断，会把推测当成事实。</p>
+<h2>6　真机能走多远，要把人的工作也记下来</h2>
+<h3>原作者的三个现场</h3>
+<table>
+<thead>
+<tr>
+<th>任务</th>
+<th>观察到的能力</th>
+<th>复现时必须计入的条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Franka 空气炸锅</td>
+<td>首次直接调工具完成，开发期间程序又跑九轮。第 6、7、9、10 轮明确记为无人干预成功</td>
+<td>人在轮间摆放物品。第 2 轮肘部碰到相机触发停机，第 4、5、8 轮需要恢复。第 3 轮未明确归类，无法给出冻结程序的稳定成功率</td>
+</tr>
+<tr>
+<td>Franka 插销入孔</td>
+<td>三种形状都完成了 0.1 毫米间隙的插入</td>
+<td>用公开 CAD、触觉探索和人工监督，操作者固定过板子并重置工件。未尝试 0.02 毫米档。间隙描述孔与销的配合，不能直接当作绝对定位精度</td>
+</tr>
+<tr>
+<td>RB‑Y1 整理房间</td>
+<td>连续三个试验中都完成了六个子任务，能组合先前储存的搬椅、叠杯等技能</td>
+<td>操作者一直在场并提供提示。第三次耗时 98 分钟，控制器故障后重新授权。各阶段由智能体看图判断，技能库在试验间更新</td>
+</tr>
+</tbody>
+</table>
+<p>以上按作者逐轮记录整理。把脚本版本一直在变化的九轮写成同一程序九次独立试验，或把人参与的三轮写为完全无人稳定运行，都损失了关键条件。<a target="_blank" rel="noopener" href="https://arxiv.org/html/2610.22496v1#S14.SS2">炸锅 §14.2</a> · <a target="_blank" rel="noopener" href="https://arxiv.org/html/2610.22496v1#S14.SS4">插销 §14.4</a> · <a target="_blank" rel="noopener" href="https://arxiv.org/html/2610.22496v1#S14.SS6">移动操作 §14.6</a></p>
+<h3>241 倍能省多少上机时间？</h3>
+<p>作者分别统计了机器人接口以外的计算时间和接口内部时间。以空气炸锅两次成功运行为例，首次计算 72.3 分钟，机器人调用 2.9 分钟。后一次计算 18 秒，即 0.3 分钟，机器人调用 2.5 分钟。计算比值为 241，<strong>两部分相加后是 75.2 分钟对 2.8 分钟，约 26.9 倍</strong>。如果把后一次的计算再完全消去，理论上也只能从 2.8 分钟降到 2.5 分钟。</p>
+<p>Bandu 叠塔的同样计算是 26.5 分钟与约 11.07 分钟，相差约 2.4 倍，且两次分别放了六件和七件。两组都是作者挑出的成功运行。排队、重置、失败恢复、操作员等待和长期故障还要另记。<a target="_blank" rel="noopener" href="https://arxiv.org/html/2610.22496v1#S5.T9">表 9</a></p>
+<h3>12 月 9 日的另一组真机对照</h3>
+<p>《Dataset as Policy》团队在 Sharpa North 上用相同的 Claude Opus 5.5 和机器人接口比较两种方案。RAX 经真机探索写出手指控制代码。DaP 额外从 300 小时、28,993 条遥操作示范中切出抓握、操作和释放片段，根据视觉与指尖触觉适配，再由程序串起来。两组在正式测试前都先开发程序。每个测试条件各试十次，改变物体位姿。<a target="_blank" rel="noopener" href="https://arxiv.org/html/2612.14378v1#S3">DaP §3.1–3.2</a></p>
+<p><img width="1848" height="793" loading="lazy" src="research/dap.png" alt="DaP 与 RAX 在五个真实灵巧手条件下的成功次数" /></p>
+<p><strong>RAX 9/50，DaP 40/50。</strong> 在闪光下搬苹果和方块，二者只差一次。三种瓶盖共 30 次，RAX 全部失败，DaP 成功 22 次。取盐、搅拌和擦勺等八步任务，RAX 为 0/10，DaP 为 8/10。拧盖需要一只手稳瓶，另一只手转动、卸力、回正、再接触，终点还要求盖子完全脱离并留在手中。知道下一步朝哪转，仍然要解决指尖什么时候松、有没有滑、能否继续施力。</p>
+<p>这个对照把同种硬件下的差距定位到接触密集型任务，支持优先评估经过验证的接触技能。实验给了 DaP 额外示范资源，五种条件中有三种都是拧盖，每项只做十次，文中也未给出可逐项对齐的探索回合账单。<strong>18% 只能描述这五种条件按原比例合并的结果。</strong> 仅看取放是 90%；改变任务构成，汇总自然会变。<a target="_blank" rel="noopener" href="https://arxiv.org/html/2612.14378v1#S3">DaP 图 3</a></p>
+<h2>7　相关工作给出了哪些可以验证的改进方向？</h2>
+<table>
+<thead>
+<tr>
+<th>证据</th>
+<th>与 RAX 的关系</th>
+<th>能带回自己实验的做法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://arxiv.org/html/2611.33144v2">PyRUA-Dex，表 3、9</a></td>
+<td>独立路线。在 DexJoCo 全随机条件下，探索后的均值 64.1%，精修后 81.0%。汉诺塔 76.0% 到 95.3%，组装 26.0% 到 19.3%</td>
+<td>把相机、灯光、桌面纹理的变化加入开发过程，再用留出的新配置评测。分别检查每项回退。它与 RAX 的感知、模型和环境设置有差异</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://arxiv.org/html/2611.11509v1">SimplEvo，表 D.2</a></td>
+<td>转列 RAX 的 RoboDojo 七项，至多 16 和 64 回合分别为 64.4 和 78.3 分。SimplEvo 15 回合 68.6 分</td>
+<td>比较“测试时继续让模型决策”和“离线写完让程序独跑”时，固定视觉输入、动作接口和开销。原表协议各异，无法直接排名</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://arxiv.org/html/2611.32683v2#S10.SS3">DeCoNav-Act，§10.3</a></td>
+<td>RAX-SG 保留工具、程序入口与快照校验，关闭训练阶段探索和代码积累，放到多机团队实验中</td>
+<td>做跨机器人接力时单测通信、交接条件和物体归属。引用这类结果时，明确哪些 RAX 能力被移除</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://arxiv.org/html/2612.14378v1">DaP，§2–3</a></td>
+<td>直接以 RAX 为真机对照，增加接触片段库和触觉适配</td>
+<td>把“换目标后重新找位置”交给程序，把难以描述的手指接触动作交给独立验证过的技能，分别记录收益</td>
+</tr>
+</tbody>
+</table>
+<p>如果只能多做一组对照，优先在相同预算下比较两套开发场景。一套只变物体位置，另一套也变照明、视角和外观。两边都用独立的测试条件，同时报告原场景和新场景结果。这样才能知道多样化探索带来了迁移，还是拿熟悉场景的表现换了新场景的表现。</p>
+<h2>8　从仓库查到的复现边界</h2>
+<h3>先定版本，再追数字</h3>
+<p>截至核查日，公开仓库有 11 个分支，未见正式发行版和标签。主分支承载文档与基础技能，运行实现分散在平台分支。下列是本次核查所用快照。即使分支继续演进，也能按提交号定位相同的文件。<a target="_blank" rel="noopener" href="https://github.com/robot-agent-exploration/rax/branches/all">分支列表</a> · <a target="_blank" rel="noopener" href="https://github.com/robot-agent-exploration/rax/releases">发布记录</a></p>
+<table>
+<thead>
+<tr>
+<th>代码</th>
+<th>固定版本</th>
+<th>本次验证范围</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://github.com/robot-agent-exploration/rax/tree/db744f5950582c7c301f249192c0ed3c76517dd8">main</a></td>
+<td><code>db744f5</code></td>
+<td>文档、平台入口、适配要求</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://github.com/robot-agent-exploration/rax/tree/8858d7f3e34eff382abae738cf0578d2726a9a0a">real/franka</a></td>
+<td><code>8858d7f</code></td>
+<td>官方离线套件 150 项通过，1 项因无 NVENC 跳过</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://github.com/robot-agent-exploration/rax/tree/1767412c5300b9358059ae6a39740c3c28d2b8b9">libero-pro/native</a></td>
+<td><code>1767412</code></td>
+<td>并行探索 30 项、部分计分 13 项通过，另做 6 组函数判定</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://github.com/robot-agent-exploration/rax/tree/36c926ca3cf15921c6fc746a4bf309c26b0aa3c4">real/rainbow</a></td>
+<td><code>36c926c</code></td>
+<td>用替身验证相机、选项和异常退出行为</td>
+</tr>
+</tbody>
+</table>
+<p>本地环境为 macOS arm64、CPython 3.11.17、pytest 9.2.0，ffmpeg 由 imageio-ffmpeg 提供。两组官方测试共 <strong>193 项通过，1 项跳过</strong>。下文的额外逻辑检查单独列示。这里为读码和单测选用 LIBERO 原生分支。配套部署手册采用容器分支，安装、运行和评测时应各自遵循对应分支的说明。它们回答仓库代码怎么判，无法替代机器人任务测试。</p>
+<p>还要区分两类开放材料。作者在 Issue 8 给出 RoboDojo 的四个最终控制器，公布 swap_blocks 50/50、make_kong 32/32、plug_in_charger 47/50、pour_by_language 46/50，同时说明对应探索对话与工作区没有保留。由此可研究提交的实现，难以逐轮重建这些程序怎样写出。特别是 make_kong 的这次发布与主表任务的分母、智能体信息有差别，不能直接替换表 2 的单元格。<a target="_blank" rel="noopener" href="https://github.com/robot-agent-exploration/rax/issues/8#issuecomment-6799399545">作者答复</a> · <a target="_blank" rel="noopener" href="https://huggingface.co/datasets/robot-agent-exploration/robot-session-logs/tree/main/robodojo">控制器目录</a> · <a target="_blank" rel="noopener" href="https://arxiv.org/html/2610.22496v1#S10.T13">论文任务定义</a></p>
+<h3>发现一　一次合格的排练，可以同时是一次任务失败</h3>
+<p>在 LIBERO 原生分支里，提交检查需要同一份程序完成过干净、可评估的独立排练。只要评估器明确给出了真假值，<code>False</code> 也可以充当这类证据。对带部分得分的任务，这样设计允许提交有进展的版本。正式任务结果仍会记录失败。下表直接调用仓库两个函数，固定其余字段后逐项变化。<a target="_blank" rel="noopener" href="https://github.com/robot-agent-exploration/rax/blob/1767412c5300b9358059ae6a39740c3c28d2b8b9/services/controller/supervisor.py#L47-L71">排练与正式判定</a> · <a target="_blank" rel="noopener" href="https://github.com/robot-agent-exploration/rax/blob/1767412c5300b9358059ae6a39740c3c28d2b8b9/services/exploration/research.py#L83-L91">提交时的校验</a></p>
+<table>
+<thead>
+<tr>
+<th>合成记录</th>
+<th>能否为指定程序提供排练凭证</th>
+<th>该条记录的结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>正常结束且完成任务</td>
+<td>能</td>
+<td><code>success</code></td>
+</tr>
+<tr>
+<td>正常结束但任务未完成</td>
+<td>能</td>
+<td><code>unsuccessful</code></td>
+</tr>
+<tr>
+<td>缺少任务结论</td>
+<td>不能</td>
+<td><code>error</code></td>
+</tr>
+<tr>
+<td>记录属于另一份代码，原任务成功</td>
+<td>不能</td>
+<td><code>success</code></td>
+</tr>
+<tr>
+<td>评估器报错</td>
+<td>不能</td>
+<td><code>error</code></td>
+</tr>
+<tr>
+<td>非零退出，没有收尾超时标志</td>
+<td>不能</td>
+<td><code>error</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>复跑最小验证。</strong> 在 macOS 或 Linux 的新目录执行，需要 Git、Python 3.11 和网络。命令只安装离线测试依赖、调用判定函数和单元测试，不启动仿真服务。下方以 Git 获取与本次相同的源码快照。</p>
+<pre><code class="language-bash">git clone --single-branch --branch libero-pro/native https://github.com/robot-agent-exploration/rax.git rax-native
+cd rax-native
+git checkout --detach 1767412c5300b9358059ae6a39740c3c28d2b8b9
+python3.11 -m venv .venv
+export RAX_PYTHON=&quot;$PWD/.venv/bin/python&quot;
+&quot;$RAX_PYTHON&quot; -m pip install numpy scipy opencv-python-headless pyyaml jinja2 pillow pytest tomli
+&quot;$RAX_PYTHON&quot; -m pytest -q local_tests/unit/test_parallel_exploration.py local_tests/unit/test_native_partial_scores.py
+&quot;$RAX_PYTHON&quot; - &lt;&lt;'PY'
+from services.controller.supervisor import qualifying_rehearsal, formal_outcome
+
+manifest = {&quot;sha256&quot;: &quot;a&quot; * 64}
+row = dict(mode=&quot;rehearsal&quot;, bundle=&quot;A&quot;, sha256=manifest[&quot;sha256&quot;],
+           reason=&quot;exit&quot;, returncode=0, task_complete=True)
+cases = [
+    ({}, True, &quot;success&quot;),
+    ({&quot;task_complete&quot;: False}, True, &quot;unsuccessful&quot;),
+    ({&quot;task_complete&quot;: None}, False, &quot;error&quot;),
+    ({&quot;sha256&quot;: &quot;b&quot; * 64}, False, &quot;success&quot;),
+    ({&quot;evaluation_error&quot;: &quot;TimeoutError&quot;}, False, &quot;error&quot;),
+    ({&quot;returncode&quot;: 1}, False, &quot;error&quot;),
+]
+for changed, allowed, outcome in cases:
+    record = {**row, **changed}
+    result = qualifying_rehearsal(record, &quot;A&quot;, manifest), formal_outcome(record)
+    print(changed, result)
+    assert result == (allowed, outcome)
+PY
+</code></pre>
+<h3>发现二　同一批记录可以显示 75 分或 37.5 分</h3>
+<p>官方计分测试造了四局，其中只有两局拿到有效分数 1 和 0.5，另外两局无效或缺失。只看有分数的两局，<code>recorded_average_score_percent</code> 是 75。完整批次的 <code>average_score_percent</code> 将缺失按零计入固定分母，得到 37.5。两者都是原生得分的平均。若还要统计完整任务成功率，需要单独读取任务判定。现场看板应始终列出计划数、完成数、缺失数、成功数和人工接管数。<a target="_blank" rel="noopener" href="https://github.com/robot-agent-exploration/rax/blob/1767412c5300b9358059ae6a39740c3c28d2b8b9/services/scoring.py#L54-L102">计分实现</a> · <a target="_blank" rel="noopener" href="https://github.com/robot-agent-exploration/rax/blob/1767412c5300b9358059ae6a39740c3c28d2b8b9/local_tests/unit/test_native_partial_scores.py#L40-L54">官方测试样例</a></p>
+<h3>发现三　验机脚本退出为零，也可能没有读到状态</h3>
+<p>RB‑Y1 替身测试先注入相机对象和外参矩阵。在未传入运动学实例的构造路径中，同名局部变量让矩阵占用了相机对象的位置。随后向验机脚本提供测试地址和速度上限，检查发现脚本用新字典覆盖了原配置。最后让替身的 <code>status()</code> 抛出模拟超时，终端打印 <code>STOPPED</code>、<code>robot_state null</code> 和 <code>closed</code> 后，进程仍以 0 退出。<a target="_blank" rel="noopener" href="https://github.com/robot-agent-exploration/rax/blob/36c926ca3cf15921c6fc746a4bf309c26b0aa3c4/services/rby1/backend.py#L212-L228">相机变量</a> · <a target="_blank" rel="noopener" href="https://github.com/robot-agent-exploration/rax/blob/36c926ca3cf15921c6fc746a4bf309c26b0aa3c4/scripts/rby1_motion_check.py#L178-L185">配置覆盖</a> · <a target="_blank" rel="noopener" href="https://github.com/robot-agent-exploration/rax/blob/36c926ca3cf15921c6fc746a4bf309c26b0aa3c4/scripts/rby1_motion_check.py#L252-L261">异常处理</a></p>
+<p><strong>接入现场的处理顺序</strong>是先在隔离副本中分开相机实例与外参变量，保留现场配置并核对最后生效的参数，再让错误路径返回可识别的非零结果。重复替身测试，确认异常能使验收失败。之后在未授权运动条件下读取真实状态和带时间戳的新帧。任何 <code>STOPPED</code>、<code>FAIL</code>、状态为空或地址不符，都应中止当次验收并查原因。Franka 则要先准备机械臂与夹爪桥服务，按协议核对法兰、TCP 和相机坐标定义。<a target="_blank" rel="noopener" href="https://github.com/robot-agent-exploration/rax/blob/8858d7f3e34eff382abae738cf0578d2726a9a0a/README.md#bridge-contract">Franka 桥接口</a></p>
+<h2>9　把调研变成一轮可以交付的试验</h2>
+<h3>先把“成功”写成能复核的一句话</h3>
+<p>以桌面放件为例，工件必须在释放后完全进入目标托盘，夹爪已离开，在事先约定的观察窗口内保持稳定。以独立固定相机、量规或人工盲评核对终态。定位不确定时主动停止是有价值的行为，同时仍应计入“本轮未自主完成”。验收记录保留停止原因，便于和误放区分开。</p>
+<p><strong>建议的首轮试验</strong>从小规模定位问题开始。下面的数量是试验设计示例，未被论文规定为通过标准。</p>
+<table>
+<thead>
+<tr>
+<th>步骤</th>
+<th>具体做法</th>
+<th>交付证据与决策</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>读状态</td>
+<td>禁止运动时采集各相机新帧、机器人状态和固定参照物。检查时间戳、单位、坐标方向、工作区四角及中心</td>
+<td>一张误差分布表。若误差加上夹具偏差已吃完装配余量，先修标定</td>
+</tr>
+<tr>
+<td>软件联调</td>
+<td>运行上面的六种记录，测试缺帧、错版本、异常退出是否会被记录</td>
+<td>任何错误变成成功都先修验收代码</td>
+</tr>
+<tr>
+<td>仿真比较</td>
+<td>同一接口、相同开发数据，比较简单几何脚本、一次生成程序、8 回合探索、16 回合探索。各探索档独立换 3 个空工作区</td>
+<td>记录每版任务成功、排练、总时间和费用。按预先定义的开发集选版</td>
+</tr>
+<tr>
+<td>有人监督试运行</td>
+<td>由现场具备资格的操作员按设备规程检查停止、授权与撤权。先观测，再在限定工位做小范围动作，最后单步验证取放</td>
+<td>任何预期外运动、授权异常、碰撞或失联都停止试验。复查原因后从受影响步骤重新验收</td>
+</tr>
+<tr>
+<td>冻结盲测</td>
+<td>将代码、模型调用方式、标定、目标判据和配置做快照。随机交错基准、换位置、换光照、变视角、变外观五组，首轮每组 20 个新布局</td>
+<td>每个候选 100 局，分组公布分母与失败。用同一布局编号比较候选，避免反复挑最有利的一批</td>
+</tr>
+<tr>
+<td>修复回归</td>
+<td>从开发集里选复现频率高的失败，单次只改变一个模块，同时重测原有能力</td>
+<td>如果根据盲测结果改了版本，将旧盲测转为回归集，再准备新的保留集</td>
+</tr>
+</tbody>
+</table>
+<p>建议的仿真比较中，仅 8 与 16 两档、每档 3 个独立工作区，每任务合计上限为 <strong>72 个探索或排练回合</strong>。正式评测另外计算。若两份冻结程序各做 100 局，单局含复位平均 3 分钟，仅评测就需约 10 小时。实际把观测到的复位时间、操作员等待和早停率代回即可。</p>
+<h3>一份最小日志和四个指标</h3>
+<pre><code class="language-csv">trial_id,layout_id,condition,program_sha,calibration_id,session_id,planned,task_success,intervention,protective_stop,first_failed_stage,elapsed_s,reset_s,api_cost,artifact_path
+</code></pre>
+<ul>
+<li><strong>自主完成率</strong>用无人工干预且达成终态的次数除以计划试验数。另列人工帮助后完成率。超时、无结果及取消的原因保持可查。</li>
+<li><strong>配对变化</strong>同时数旧版本成功而新版本失败的局数，以及反方向的局数。把变差的样本优先送到复盘队列。</li>
+<li><strong>工位吞吐量</strong>用自主成功数除以包含重置、恢复和等待在内的占用小时。再报告单局耗时中位数和第 95 百分位。</li>
+<li><strong>每次自主成功成本</strong>用模型、设备占用、复位人工与耗材总成本除以自主成功数。若没有成功，直接写“尚无成功样本”。论文披露全项目仿真与真机合计消耗超过 10 万美元 API 额度，不能据此推算单工位预算。<a target="_blank" rel="noopener" href="https://arxiv.org/html/2610.22496v1#S15">论文 §15</a></li>
+</ul>
+<h3>连续成功 20 次，能把失败率压到多低？</h3>
+<p>假定一次试验只有成败两种结果，样本独立且来自同一个稳定分布，版本在评测前固定。若真实失败概率是 p，连续 n 次没有失败的概率为 (1 − p) 的 n 次方。令它等于 0.05，得到<strong>零失败时单侧 95% 置信上限</strong>为 <code>1 − 0.05^(1/n)</code>。这是从二项概率直接推得的统计界限。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:right">预先约定的试验次数</th>
+<th style="text-align:right">观察到失败</th>
+<th style="text-align:right">失败概率的单侧 95% 上限</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:right">20</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">13.91%</td>
+</tr>
+<tr>
+<td style="text-align:right">59</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">4.95%</td>
+</tr>
+<tr>
+<td style="text-align:right">100</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">2.95%</td>
+</tr>
+<tr>
+<td style="text-align:right">299</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">约 1.00%</td>
+</tr>
+</tbody>
+</table>
+<p>五种条件各 20 次即便全过，每种条件各自也只有 20 次证据。反复使用同一物体和位置、边测边改、选择性重试都会削弱这个推断。这个计算用于规划任务可靠性样本量。涉及人员和设备的安全验收还应按设备与现场规程独立完成。</p>
+<h2>10　立项判断</h2>
+<p><strong>建议从一个能独立验收的短任务立项。</strong> 先证明在新布局上会重新找目标，再验证改灯光、换外观时能识别不确定并停止，最后再延长任务。若基础几何脚本已经满足节拍，给 RAX 的研究目标可以改成“减少换工装后的人工编程时间”，并实测从第一次失败到新版本通过回归花了多少小时。</p>
+<p>**如果多数失败发生在找错目标，**优先改观测、坐标转换和场景覆盖。**如果定位正确却频繁滑脱，**先评估专用末端、触觉反馈或验证过的接触片段。**如果单步可靠而整项经常中断，**检查每个子任务结束时是否满足下一步前提，并记录谁在恢复。只有定位到失败阶段，新增探索预算才有明确用途。</p>
+<p>进一步核对可从<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2610.22496">原论文及版本记录</a>、<a target="_blank" rel="noopener" href="https://robot-agent-exploration.com/">官方交互演示</a>、<a target="_blank" rel="noopener" href="https://github.com/robot-agent-exploration/rax">开源项目</a>、<a target="_blank" rel="noopener" href="https://huggingface.co/datasets/robot-agent-exploration/robot-session-logs">真机会话资料</a>进入。文中表格与图按各处标注的论文版本和代码快照整理。</p>
+</article></div></dialog>
+<script id="facts" type="application/json">{"dex": [[98.7, 100.0, 0.0, 36.7, 0.7, 0.0, 100.0, 0.0, 14.7, 0.0, 0.0, 31.9], [98.7, 97.3, 93.3, 2.7, 0.0, 0.0, 100.0, 100.0, 0.7, 0.0, 0.0, 44.8], [94.0, 100.0, 100.0, 100.0, 100.0, 91.3, 100.0, 100.0, 0.0, 84.0, 86.7, 86.9], [98.0, 100.0, 96.7, 99.3, 55.3, 98.7, 100.0, 98.7, 96.0, 93.3, 68.7, 91.3], [100.0, 100.0, 100.0, 100.0, 93.3, 99.3, 100.0, 100.0, 72.0, 99.3, 100.0, 96.7]], "budget": [2, 4, 8, 16, 32], "effort": [[11, 11, 0, "0.70"], [26, 18, 0, "1.05"], [57, 29, 2, "1.34"], [93, 67, 5, "1.52"], [179, 101, 8, "1.76"]], "stress": [[72, 3, 2], [66, 7, 0], [53, 21, 1], [29, 45, 1], [14, 60, 1], [0, 73, 0]], "adapt": [["Long 3", 5, 0, 50], ["Long 8", 5, 0, 50], ["Long 9", 4, 0, 1], ["Goal 1", 5, 1, 48], ["Goal 5", 4, 1, 22]], "dap": [[0, 9], [0, 4], [0, 9], [9, 10], [0, 8]], "names": ["敲钉子", "点击鼠标", "提桶", "捏夹钳", "折眼镜", "浇水", "解锁平板", "汉诺塔", "双手组装", "微波炉", "拍照"]}</script>
+</body>
+</html>

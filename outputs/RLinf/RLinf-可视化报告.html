@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>RLinf 研究图解 · 从一轮采样到多卡训练</title>
+<style>
+:root{--paper:#f7f8f3;--ink:#162f30;--muted:#516867;--rule:#d4dcd5;--env:#117461;--et:#d5eee5;--inf:#3e5b9d;--it:#e0e8fb;--act:#905117;--at:#f6e4c9;--mono:"SFMono-Regular",Menlo,Consolas,monospace;--sans:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:76px}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.75 var(--sans);-webkit-font-smoothing:antialiased}a{color:var(--env);text-underline-offset:4px;text-decoration-thickness:1px}a:hover{text-decoration:underline}button,input,select{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,a:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #457bbb;outline-offset:4px}button{border:0;background:none}button:hover{background:#e4eae4}h1,h2,h3,p,figure,pre{margin:0}h1,h2,h3{line-height:1.27;letter-spacing:-.025em}h1{font-size:clamp(36px,4.55vw,64px);font-weight:700}h2{font-size:clamp(28px,3.2vw,43px);margin-bottom:14px}h3{font-size:20px}b,strong{font-weight:650}code,pre,.number{font-family:var(--mono);font-variant-numeric:tabular-nums}code{font-size:.9em;overflow-wrap:anywhere}p{max-width:75ch}p+p{margin-top:12px}.container{width:min(1160px,91%);margin-inline:auto}.top{border-bottom:1px solid var(--rule);position:sticky;z-index:5;top:0;background:rgba(247,248,243,.97)}.top .container,.flex{display:flex;align-items:center;justify-content:space-between;gap:20px}.top .container{min-height:65px}.brand{font-size:24px;font-weight:750;letter-spacing:-.06em;display:flex;align-items:center;gap:13px;color:var(--ink);text-decoration:none}.brand span{font:500 14px var(--sans);letter-spacing:.08em;color:var(--muted);border-left:1px solid #adbfba;padding-left:13px}.top nav{display:flex;gap:29px}.top nav a{font-size:14px;font-weight:500;color:var(--muted);text-decoration:none}.top nav a:hover,.top nav a.active{color:var(--env);text-decoration:underline;text-underline-offset:7px}.top time,.label{font:13px var(--mono);color:var(--muted);letter-spacing:.02em}
+main>section{border-top:1px solid var(--rule);padding-block:59px}main .intro{border-top:0;padding:48px 0 44px}.eyebrow{font-size:14px;font-weight:600;letter-spacing:.07em;margin-bottom:12px;color:var(--env)}.lead{font-size:18px;line-height:1.72;color:var(--muted);margin-top:12px;max-width:880px}.choose{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.choose button,.smallbtn{padding:7px 15px;border-radius:8px;border:1px solid var(--rule);font-weight:500;font-size:15px;white-space:nowrap;transition:background .15s}.choose button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}.choose button span{font-size:12px;margin-left:6px;opacity:.77}.controls{margin:28px 0 16px;flex-wrap:wrap}.how{color:var(--muted);font-size:14px}.hardware{background:#fff;border:1px solid var(--rule);border-radius:16px;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) 300px;box-shadow:0 7px 24px #1a443407}.matrix{padding:26px 28px 23px;display:flex;flex-direction:column;justify-content:center;gap:9px;min-width:0}.slotrow{display:grid;grid-template-columns:124px repeat(8,minmax(0,1fr));align-items:stretch;gap:5px}.slotrow>span,.slotrow>div{display:flex;align-items:center;justify-content:center}.slotrow .who{font-weight:650;font-size:16px;justify-content:flex-start;gap:6px;line-height:1.35}.who small{font-size:13px;font-weight:400;color:var(--muted)}.ghead{font:14px var(--mono);color:var(--muted);padding-bottom:3px}.ghead .who{font:13px var(--mono)}.chip{height:54px;border-radius:6px;background:repeating-linear-gradient(-45deg,#f5f7f5,#f5f7f5 4px,#e9eeea 4px,#e9eeea 5px);transition:background .16s}.chip.busy:after{content:"";width:23%;aspect-ratio:1;border-radius:3px;background:currentColor;max-width:17px}.chip.busy.env,.envfill{background:var(--et);color:var(--env)}.chip.busy.roll,.rollfill{background:var(--it);color:var(--inf)}.chip.busy.actor,.actorfill{background:var(--at);color:var(--act)}.actRow{border-top:1px solid var(--rule);padding-top:11px;margin-top:2px}.hint{margin-top:8px;color:var(--muted);font-size:13px}.snippet{background:#173735;color:#eaf3eb;padding:27px 24px;display:flex;flex-direction:column;justify-content:space-between;gap:16px}.snippet .label{color:#bcd4ca;font-size:12px}.snippet pre{font:15px/1.86 var(--mono);white-space:pre-wrap}.snippet p{font-size:15px;color:#dfece4;line-height:1.62}.snippet .val{color:#c4eaac}.source{color:var(--muted);font-size:13px;margin-top:15px;line-height:1.65}.source a{font-weight:500}.source a+a{margin-left:10px}.bodytext{color:#425a59;max-width:820px}.sectionhead{margin-bottom:26px}.headrow{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--muted)}.legend span{display:inline-flex;gap:7px;align-items:center}.key{width:11px;height:11px;display:inline-block;border-radius:2px;background:var(--env)}.key.other{background:#7695cd}
+.panel{border-radius:15px;border:1px solid var(--rule);padding:28px 30px;background:#fff}.runner{display:flex;gap:15px;justify-content:center;align-items:center;background:var(--ink);color:#f3fcf4;border-radius:9px;padding:12px;text-align:center;line-height:1.6}.runner span{font-size:14px;color:#d0e2db}.bus{display:flex;justify-content:space-between;margin:0 11%;height:31px}.bus span{border-left:1px dashed #688782;position:relative}.bus span:after{position:absolute;bottom:0;left:-4px;content:"";border:3.6px solid transparent;border-top:6px solid #688782;border-bottom:0}.graph{display:grid;grid-template-columns:1.2fr 1fr 1.2fr 1fr 1.2fr;align-items:center;gap:10px}.node{border-radius:10px;text-align:center;padding:20px 8px;display:flex;flex-direction:column;justify-content:center;gap:5px;min-height:110px;transition:opacity .2s}.node b{font-size:21px;line-height:1.23}.node span{font-size:14px;color:#344844}.arrows{display:flex;flex-direction:column;gap:12px;line-height:1.4;text-align:center;color:#415957;font-size:14px}.arrows span{display:block;transition:opacity .2s}.arrows span:after{content:"";display:block;height:9px;margin-top:6px;background:currentColor;clip-path:polygon(0 41%,94% 41%,94% 0,100% 50%,94% 100%,94% 59%,0 59%)}.arrows span+span{display:flex;flex-direction:column-reverse}.arrows span+span:after{margin:0 0 5px;transform:rotate(180deg)}.graph .off{opacity:.37}.steps{margin-top:24px;display:flex;flex-wrap:wrap;gap:6px}.steps button{font-size:14px;padding:7px 14px}.stepnote{min-height:56px;max-width:none;margin:14px 0 0;color:#304945}.math{margin-top:23px;display:grid;grid-template-columns:repeat(4,1fr);gap:20px}.math div+div{border-left:1px solid var(--rule);padding-left:22px}.math b{display:block;font:600 clamp(23px,3vw,35px) var(--mono);letter-spacing:-.05em;margin-bottom:5px}.math span{font-size:14px;color:var(--muted)}
+.split{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(245px,1fr);gap:32px;align-items:center}.split aside{padding:4px 0 4px 6px}.split h3{margin-bottom:10px}.major{font:600 39px/1.25 var(--mono);letter-spacing:-.06em;color:var(--env);margin:6px 0 14px}.charttitle{font-size:14px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;margin:20px 0 14px;color:var(--muted)}.barrow{display:grid;grid-template-columns:105px minmax(0,1fr) 110px;align-items:center;gap:12px;margin:17px 0;font-size:14px}.barrow .value{font:13px var(--mono);text-align:right;white-space:nowrap}.track{height:23px;background:#f0f3ef;position:relative;border-radius:4px}.fill{border-radius:4px;background:#94bcb2;height:100%;width:0;transition:width .32s ease}.winner .fill{background:var(--env)}.winner .value{color:#075946;font-weight:700}.whisk{position:absolute;top:50%;height:2px;transform:translateY(-50%);background:var(--ink)}.whisk:before,.whisk:after{content:"";position:absolute;width:1px;height:10px;top:-4px;background:var(--ink)}.whisk:before{left:0}.whisk:after{right:0}.reading{font-size:15px;line-height:1.8;color:var(--muted)}.fine{font-size:13px;color:var(--muted)}.borderline{margin-top:30px;border-top:1px solid var(--rule);padding-top:25px}.contrast{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px}.contrast h3{margin-bottom:10px}.paired{display:grid;grid-template-columns:76px minmax(0,1fr) 70px;align-items:center;gap:5px 10px;margin:17px 0}.paired b{grid-row:span 2;font-size:14px;font-weight:550}.paired .track{height:17px}.paired .value{font:14px var(--mono);text-align:right}.paired .fill{background:#7695cd}.paired .tone2{background:var(--env)}.paired.timebar{grid-template-columns:100px minmax(0,1fr) 66px}.paired.timebar .fill{background:#a9b8b6}.paired.timebar .tone2{background:var(--env)}.key.sync{background:#a9b8b6}.further{margin-top:15px}.fractions{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 20px}.fraction{width:23px;height:23px;border-radius:5px;background:#e2e7e4}.fraction.ok{background:var(--env)}.factline{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:14px}.factline b{font:600 20px var(--mono)}details{margin-top:22px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:13px 0}summary{cursor:pointer;color:var(--env);font-weight:600}details p{margin:12px 0;max-width:none}table{border-collapse:collapse;text-align:right;width:100%;margin:14px 0;font-size:14px;font-variant-numeric:tabular-nums}th,td{padding:10px 7px;border-bottom:1px solid #dfe6e0}th:first-child,td:first-child{text-align:left}th{color:var(--muted);font-weight:550}.codeblock{margin-top:20px;background:#173735;border-radius:12px;color:#edf5ef;padding:22px 25px}.codeblock pre{white-space:pre-wrap;font:14px/1.75 var(--mono);word-break:break-word;overflow-wrap:anywhere}.codeblock button{border:1px solid #72928d;white-space:nowrap;color:#fff;border-radius:6px;padding:5px 11px;font-size:13px}.codeblock button:hover{background:#315451}.codeblock .flex{margin-bottom:12px;color:#b8d6cc;font-size:14px}.srcgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px 32px;margin-top:18px;font-size:14px}.srcgrid a{display:block;padding-bottom:10px;border-bottom:1px solid var(--rule);text-decoration:none}.srcgrid a:hover{text-decoration:underline}.srcgrid a:after{content:" ↗"}.foot{padding:25px 0 40px;font-size:13px;color:var(--muted)}.printonly{display:none}.annotation{margin-top:23px;border-left:3px solid #2e8170;padding-left:16px;font-size:16px;max-width:91ch}
+@media(max-width:950px){.top time{display:none}.top nav{gap:18px}.hardware{grid-template-columns:minmax(0,1fr) 235px}.slotrow{grid-template-columns:97px repeat(8,minmax(0,1fr));gap:4px}.slotrow .who{display:block;align-self:center;font-size:14px}.who small{display:block}.matrix{padding:20px}.snippet{padding:22px 17px}.snippet pre{font-size:13px}.split{grid-template-columns:minmax(0,1.55fr) minmax(210px,1fr);gap:22px}.barrow{grid-template-columns:91px minmax(0,1fr) 100px;gap:8px}.panel{padding:24px}.graph{gap:7px}.node span,.arrows{font-size:13px}.math div+div{padding-left:15px}.choose button span{display:none}}
+@media(max-width:740px){.hardware,.split,.contrast,.srcgrid{grid-template-columns:minmax(0,1fr)}.split,.contrast{gap:22px}.top .container{display:block;padding:9px 0}.top{position:relative}.brand{font-size:21px}.top nav{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;margin-top:8px}.top nav a{font-size:13px}html{scroll-padding-top:12px}.container{width:92%}.intro h1{font-size:clamp(28px,6.65vw,43px)}main .intro,main>section{padding-block:36px}.lead{font-size:16px}.controls{gap:10px;margin-top:20px}.snippet{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:20px;row-gap:10px}.snippet .label{grid-column:1/-1}.snippet p{font-size:14px}.barrow .value{font-size:12px}.math{grid-template-columns:1fr 1fr;gap:17px 12px}.math div:nth-child(3){border:0;padding:0}.math span{font-size:13px}.panel{padding:19px}.split aside{padding:0}.sectionhead{margin-bottom:18px}.node{min-height:95px}.node b{font-size:17px}.node span{font-size:12px}.arrows{font-size:12px}.arrows span:after{clip-path:polygon(0 41%,90% 41%,90% 0,100% 50%,90% 100%,90% 59%,0 59%)}.runner{display:block;font-size:15px}.runner span{display:block;font-size:13px}.codeblock pre{font-size:12px}.srcgrid{gap:12px}.source a+a{margin-left:5px}.fraction{width:20px;height:20px}.major{font-size:33px}.choose button{font-size:14px;padding:7px 12px;min-height:43px}.choose{gap:5px}}
+@media(max-width:530px){.matrix{padding:18px 13px;gap:8px}.slotrow{grid-template-columns:65px repeat(8,minmax(0,1fr));gap:3px}.ghead{font-size:12px}.slotrow .who{font-size:13px}.who small{font-size:12px}.chip{height:43px;border-radius:4px}.chip.busy:after{width:36%;border-radius:2px}.snippet{grid-template-columns:1fr;gap:7px}.snippet pre{line-height:1.6}.graph{grid-template-columns:1fr;gap:8px}.bus{display:none}.runner{margin-bottom:10px}.arrows{display:grid;grid-template-columns:1fr 1fr;gap:0}.arrows span,.arrows span+span{display:flex;align-items:center;justify-content:center;flex-direction:row;gap:5px;font-size:13px}.arrows span:after,.arrows span+span:after{content:"↓";transform:none;clip-path:none;background:none;color:var(--ink);font-size:19px;height:auto;margin:0}.arrows span+span:after{content:"↑"}.node{flex-direction:row;gap:12px;align-items:center;padding:12px 8px;min-height:55px}.node span{font-size:14px}.steps{margin-top:16px}.steps button{flex:1 0 40%;padding:5px;min-height:41px}.stepnote{font-size:14px;min-height:70px}.barrow{grid-template-columns:1fr auto;gap:5px;margin:14px 0}.barrow .track{grid-row:2;grid-column:1/-1;height:18px}.barrow .value{font-size:13px}.charttitle,.legend{font-size:13px}.paired,.paired.timebar{grid-template-columns:66px minmax(0,1fr) 59px;gap:6px}.paired .value{font-size:12px}.paired b{font-size:13px}.panel{padding:16px}.math b{font-size:24px}.codeblock{padding:14px}.codeblock .flex{gap:5px}.fraction{width:calc((100% - 45px) / 10);height:auto;aspect-ratio:1}.fractions{gap:5px}.headrow{gap:10px}table{font-size:12px}th,td{padding:8px 3px}.eyebrow{font-size:13px}.annotation{font-size:15px}.how,.hint{font-size:12px}.bodytext{font-size:15px}.top nav a{font-size:12px}.top nav{gap:5px}.smallbtn{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*,html{scroll-behavior:auto;transition:none!important}}
+@media print{body{background:#fff;font-size:11pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}.container{width:100%}.top{position:static}.top nav,.choose,.codeblock button{display:none}.printonly{display:block}.panel,.hardware,.codeblock,.contrast,.math{break-inside:avoid}.intro,main>section{padding:16px 0!important}h1{font-size:30pt}h2{font-size:21pt}h3,h2{break-after:avoid}.split{grid-template-columns:1fr}.snippet{padding:14px}a{text-decoration:none}details>summary{display:none}details>*:not(summary){display:block}details>table{display:table!important}details{break-inside:avoid}.foot{padding:12px 0}}
+h1 span{white-space:nowrap}h2{text-wrap:balance}.source{max-width:none}.source a{display:inline-block}p{line-break:strict} .mobilebreak{display:none}
+@media(max-width:435px){.intro h1{font-size:34px}.intro h1 span{display:block}.how{font-size:13px}.major{font-size:29px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="container">
+<a class="brand" href="#gpu">RLinf <span>研究图解</span></a>
+<nav aria-label="章节"><a href="#gpu">设备部署</a><a href="#cycle">训练循环</a><a href="#speed">吞吐实测</a><a href="#quality">策略质量</a><a href="#robot">真机学习</a><a href="#try">动手验证</a></nav>
+<time datetime="2026-12-12">2026.12.12</time>
+</div></header>
+<main class="container">
+<section class="intro" id="gpu">
+<div class="eyebrow">RLinf · 具身强化学习系统</div>
+<h1>同样 8 张 GPU，<span>怎样分工？</span></h1>
+<p class="lead">训练机械臂时，仿真、推理和参数更新都要用 GPU。切换部署方式，看看哪些角色能共用同一张卡。</p>
+<div class="flex controls"><div class="choose" id="modes" role="group" aria-label="八卡部署方式"><button data-v="co">共置<span>Collocated</span></button><button data-v="dis">分离<span>Disaggregated</span></button><button data-v="mix" aria-pressed="true">混合<span>Hybrid</span></button></div><span class="how">每列对应一张 GPU，颜色表示设备归属</span></div>
+<figure class="hardware">
+<div class="matrix" id="matrix" role="img" aria-label="八卡部署图"></div>
+<figcaption class="snippet"><div class="label">cluster.component_placement</div><pre id="map"></pre><p id="mapText" aria-live="polite"></p></figcaption>
+</figure>
+<p class="source">卡号来自 <a href="https://arxiv.org/html/2510.06710v3#S9.SS2">RLinf-VLA 附录表 V</a>。实际并发程度取决于分片、显存和数据依赖。</p>
+<div class="printonly">共置三组都用 0–7。分离按 0–1 / 2–3 / 4–7 固定切卡。混合采样用 0–3 和 4–7，更新用 0–7。</div>
+</section>
+<section id="cycle">
+<div class="sectionhead"><div class="eyebrow">M2Flow · 逻辑流程与物理部署</div><h2>一次训练包含两个循环</h2><p class="bodytext">内层循环让机械臂一次次观察和行动。外层循环把整批经验变成新策略。Runner 负责发起调用，数据通过组件之间的通道传递。</p></div>
+<div class="panel">
+<div class="runner"><b>Runner · 训练主循环</b><span>按阶段调用 WorkerGroup，在阶段边界等待结果</span></div>
+<div class="bus" aria-hidden="true"><span></span><span></span><span></span></div>
+<div class="graph" id="flow">
+<div class="node envfill" data-ph="1"><b>Env</b><span>推进仿真环境</span></div>
+<div class="arrows"><span data-ph="1">观测与奖励</span><span data-ph="1">动作</span></div>
+<div class="node rollfill" data-ph="012"><b>Rollout</b><span>执行策略推理</span></div>
+<div class="arrows"><span data-ph="2">交互轨迹</span><span data-ph="0">策略权重</span></div>
+<div class="node actorfill" data-ph="023"><b>Actor</b><span>更新策略参数</span></div>
+</div>
+<div id="steps" role="group" aria-label="定位训练阶段" class="choose steps"><button data-v="all">完整循环</button><button data-v="0">同步权重</button><button data-v="1">环境交互</button><button data-v="2">收集轨迹</button><button data-v="3">更新策略</button></div>
+<p class="stepnote" id="stepNote" aria-live="polite"></p>
+</div>
+<div class="math">
+<div><b>1,024</b><span>并行环境数</span></div><div><b>× 50</b><span>每个环境的采样步数</span></div><div><b>51,200</b><span>每轮计划环境步</span></div><div><b>64</b><span>每轮预期优化器步数</span></div>
+</div>
+<p class="source">按 <a href="https://github.com/RLinf/RLinf/blob/5f0fa979a9da2e75e73cc0f50c112f6ab8528954/examples/embodiment/config/maniskill_ppo_mlp.yaml">PickCube 单卡配方</a> 推导。每个动作对应一行训练数据，51,200 ÷ 6,400 = 8 个全局批次，重复训练 8 遍。<a href="https://github.com/RLinf/RLinf/blob/5f0fa979a9da2e75e73cc0f50c112f6ab8528954/rlinf/runners/embodied_runner.py#L680-L747">查看 Runner 源码</a></p>
+</section>
+<section id="speed">
+<div class="sectionhead"><div class="eyebrow">外部实验 · ManiSkill / GRPO / 16 × H200</div><h2>换一个模型，最快的布局也会变</h2><p class="bodytext">D-VLA 团队在相同实验平台上测了四种 RLinf 配置。切换模型，比较每秒推进的环境步数。每个读数为六个种子的均值 ± 标准差。</p></div>
+<div class="split"><div class="panel">
+<div class="choose" id="bench" role="group" aria-label="吞吐测试模型"><button data-v="pi">π₀.₅</button><button data-v="oft">OpenVLA-OFT</button></div>
+<div class="charttitle"><span>吞吐量 · 环境步/秒</span><span>横轴 0 – 250，越高越快</span></div>
+<div id="speedChart" role="img"></div>
+<p class="fine">深色为组内最高均值。黑线表示 ±1 标准差。分离比例指采样侧与训练侧的名义卡数比。</p>
+</div><aside aria-live="polite"><h3 id="bestTitle"></h3><div class="major" id="bestDelta"></div><p id="bestText" class="reading"></p></aside></div>
+<details><summary>核对全部数据与外部基线</summary>
+<table><thead><tr><th>部署</th><th>π₀.₅</th><th>OpenVLA-OFT</th></tr></thead><tbody id="allSpeed"></tbody></table>
+<p class="reading">每张卡 128 个环境，采样 4 遍，全局训练批量 2048。D-VLA 是该项研究作者提出的异步系统。跨系统比较时，还需要检查样本新鲜度和训练至同一成功率的总时间。</p></details>
+<p class="source">数据来自 <a href="https://arxiv.org/html/2605.13276v3#S4.SS2">D-VLA v3 表 1–2</a>。柱图仅展示 RLinf 组内对照。</p>
+<div class="contrast borderline"><div><h3>1.88 倍 · 同框架换布局</h3><p class="reading">8 张 H100，OpenVLA 在 ManiSkill 上，混合两段流水的吞吐达到朴素分离的 1.88 倍。该实验的模型、卡型和负载与上图不同。</p><p class="source"><a href="https://arxiv.org/html/2510.06710v3#S5.SS2">RLinf-VLA 图 9</a></p></div>
+<div><h3>2.434 倍 · 同卡数换系统</h3><p class="reading">LIBERO + OpenVLA-OFT，8、16、32 张 H100 上共置 RLinf 各为同卡数 SimpleVLA-RL 的 1.378、1.426、2.434 倍。每个点的分母都不同。</p><p class="source"><a href="https://www.usenix.org/system/files/osdi26-yu-chao.pdf#page=13">OSDI 2026 图 14–15</a></p></div></div>
+</section>
+<section id="quality">
+<div class="sectionhead"><div class="eyebrow">策略评估 · 25 个 ManiSkill 抓放任务</div><h2>熟悉场景里抓得准，换场景还行吗？</h2><p class="bodytext">同分布测试考查熟悉条件，分布外测试改变视觉、语言或动作条件。每个子设置随机评估 256 个回合。两类测试的差值用百分点表示。</p></div>
+<div class="split"><div class="panel"><div class="choose" id="policies" role="group" aria-label="策略评估基座"><button data-v="oft">OpenVLA-OFT</button><button data-v="base">OpenVLA</button></div>
+<div class="charttitle"><div class="legend"><span><i class="key other"></i>同分布 ID</span><span><i class="key"></i>分布外 OOD</span></div><span>成功率 · 0 – 100%</span></div>
+<div id="qualityChart" role="img"></div></div>
+<aside aria-live="polite"><h3>PPO 后的泛化差距</h3><div class="major" id="gap"></div><p class="reading" id="qualityNote"></p></aside></div>
+<p class="source">来源为 <a href="https://arxiv.org/html/2510.06710v3#S5.T1">RLinf-VLA 表 I(a)</a>。训练方法和起始权重都会影响结果。比较布局时要把这些变量固定。</p>
+<div class="borderline"><h3>把评价移到真实桌面</h3><p class="reading further">RL-Co 在混合监督微调后加入仿真强化学习，同时保留真实演示的监督信号。四个真实任务等权平均后，两种基座相对混合 SFT 都有提升。</p>
+<table><thead><tr><th>模型</th><th>真机 SFT</th><th>混合 SFT</th><th>RL-Co</th><th>提升（百分点）</th></tr></thead>
+<tbody><tr><td>OpenVLA</td><td>9.1%</td><td>40.0%</td><td>64.0%</td><td>+24.0</td></tr><tr><td>π₀.₅</td><td>26.7%</td><td>45.9%</td><td>66.1%</td><td>+20.2</td></tr></tbody></table>
+<p class="source">每个条件使用一个检查点，评估两次。每次抓放、推块、开抽屉、关抽屉分别试 32、30、10、10 次。<a href="https://arxiv.org/html/2602.12628v5#S5.T1">RL-Co v5 表 1</a></p>
+</div>
+</section>
+<section id="robot">
+<div class="sectionhead"><div class="eyebrow">在线真机 · π₀ 与 HG-DAgger</div><h2>训练更新更频繁，机械臂快了多少？</h2><p class="bodytext">采集与学习异步进行后，训练进程可以在机器人完成下一回合前多次更新参数。三项指标里，变化最大的是相邻更新的间隔。</p></div>
+<div class="split"><div class="panel"><div class="headrow"><div class="legend"><span><i class="key sync"></i>同步</span><span><i class="key"></i>异步</span></div><span class="fine">秒 · 0 – 50，越短越快</span></div>
+<div id="timing" role="img" aria-label="回合间隔从45.068秒降到37.538秒，更新间隔从45.011秒降到7.903秒，单次训练从6.128秒降到5.969秒。"></div>
+</div><aside><h3>更新频率达到原来的</h3><div class="major">5.70 倍</div><p class="reading">回合生成频率约为原来的 <b>1.20 倍</b>，单次训练计算只缩短了 0.159 秒。主要收益来自减少等待。评估真实成本时，还要记录人工接管时间。</p></aside></div>
+<p class="source">来源为 <a href="https://arxiv.org/html/2602.07837v6#S5.T5">USER 表 V</a>。该组实验使用人的纠正信号开展在线模仿学习。</p>
+<div class="contrast borderline">
+<div><h3>第二天还会抓红鸭吗？</h3><p class="reading further">学完其他物体后，再测旧任务。每个方块代表一次测试，深绿色代表成功。方块按结果归类排列。</p>
+<div class="factline"><span>无持久回放</span><b>6 / 10</b></div><div id="tryA" class="fractions" aria-hidden="true"></div>
+<div class="factline"><span>有持久回放</span><b>10 / 10</b></div><div id="tryB" class="fractions" aria-hidden="true"></div>
+<p class="source">每组仅十次。两天的结果提示历史样本有用，长期保持能力仍需多轮回归测试。<a href="https://arxiv.org/html/2602.07837v6#S5.T6">表 VI</a></p></div>
+<div><h3>缩短通信路径的收益取决于距离</h3><p class="reading further">当推理和控制在同一地、训练在另一地时，观测与动作可以就近传递，避免经过远端主控。</p>
+<table><thead><tr><th>回合生成用时</th><th>集中传输</th><th>分布式通道</th></tr></thead><tbody><tr><td>跨域</td><td>69.265 s</td><td>21.979 s</td></tr><tr><td>同域</td><td>18.696 s</td><td>17.304 s</td></tr></tbody></table><p class="source">网络条件和路径都会改变收益。<a href="https://arxiv.org/html/2602.07837v6#S5.T4">USER 表 IV</a></p>
+</div></div>
+</section>
+<section id="try">
+<div class="sectionhead"><div class="eyebrow">可复核配置 · 固定提交 5f0fa97</div><h2>把图里的卡号换成启动命令</h2><p class="bodytext">以下使用状态输入的 PickCube 小模型。先在 Linux 与 NVIDIA GPU 环境中完成安装，再检查配置。八卡选项与页首的部署图联动。</p></div>
+<div class="choose" id="commands" role="group" aria-label="选择命令"><button data-v="setup">安装</button><button data-v="smoke">单卡两步</button><button data-v="co">八卡共置</button><button data-v="dis">八卡分离</button><button data-v="mix">八卡混合</button></div>
+<div class="codeblock"><div class="flex"><span id="cmdTitle">配置检查</span><button type="button" id="copy">复制命令</button></div><pre id="cmd"></pre></div>
+<p class="annotation" id="cmdText" aria-live="polite"></p>
+<p class="source">本次完成 CLI 启动预览、Hydra 独立配置组合和整除检查。GPU 与真机性能来自论文。<a href="https://github.com/RLinf/RLinf/blob/5f0fa979a9da2e75e73cc0f50c112f6ab8528954/docs/source-en/rst_source/reference/cli.rst">CLI 参考</a><a href="https://github.com/RLinf/RLinf/blob/5f0fa979a9da2e75e73cc0f50c112f6ab8528954/examples/embodiment/config/maniskill_ppo_mlp.yaml">原始配置</a></p>
+</section>
+<section id="sources">
+<h3>研究依据与版本</h3><p class="reading further">系统结果采用 OSDI 正式版。仿真、外部对照和真机数据按各篇论文的独立协议展示。按下方来源可核查模型、硬件、分母和统计口径。</p>
+<div class="srcgrid">
+<a href="https://www.usenix.org/conference/osdi26/presentation/yu-chao">RLinf · OSDI 2026 系统论文</a><a href="https://arxiv.org/html/2510.06710v3">RLinf-VLA · 系统吞吐与策略评测</a>
+<a href="https://arxiv.org/html/2605.13276v3">D-VLA · 外部布局对照</a><a href="https://arxiv.org/html/2602.07837v6">USER · 真机、异步和回放</a>
+<a href="https://arxiv.org/html/2602.12628v5">RL-Co · 仿真与真实联合训练</a><a href="https://github.com/RLinf/RLinf/commit/5f0fa979a9da2e75e73cc0f50c112f6ab8528954">RLinf · 2026-12-12 代码快照</a></div>
+</section></main>
+<footer class="container foot">RLinf 研究图解　/　2026 年 12 月 12 日　·　图表可离线查看，论文与源码链接需联网。</footer>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+function select(group,value){
+  el(group).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===value)));
+}
+function bind(group,fn){
+  el(group).querySelectorAll('button').forEach(b=>{
+    b.type='button';
+    b.addEventListener('click',()=>fn(b.dataset.v));
+  });
+}
+const modes={
+ co:{name:'共置',roles:[[0,7],[0,7],[0,7]],text:'三组角色都可用 0–7 号卡。采样期间仿真与推理交替工作，更新阶段由 Actor 使用整组设备。',args:'--placement 0-7',stage:1},
+ dis:{name:'分离',roles:[[0,1],[2,3],[4,7]],text:'环境与推理各占 2 张卡，训练固定占 4 张。各组可独立常驻，阶段能否重叠取决于训练方式。',args:'--placement env=0-1 --placement rollout=2-3 --placement actor=4-7',stage:2},
+ mix:{name:'混合',roles:[[0,3],[4,7],[0,7]],text:'采样时，环境与推理各用 4 张卡。更新时，Actor 使用全部 8 张卡。分片可让不同批次的仿真和推理重叠。',args:'--placement env=0-3 --placement rollout=4-7 --placement actor=0-7',stage:2}
+};
+const roleName=[['Env','环境仿真','env'],['Rollout','策略推理','roll'],['Actor','参数更新','actor']];
+function showMode(id){
+  select('modes',id);
+  const m=modes[id],r=m.roles.map(a=>a.join('-'));
+  const header='<div class="slotrow ghead"><span class="who">GPU</span>'+Array.from({length:8},(_,i)=>'<span>'+i+'</span>').join('')+'</div>';
+  el('matrix').innerHTML=header+roleName.map(([name,label,cls],j)=>{
+    const [lo,hi]=m.roles[j];
+    return '<div class="slotrow '+(j===2?'actRow':'')+'"><span class="who">'+name+'<small>'+label+'</small></span>'+Array.from({length:8},(_,i)=>'<span class="chip '+(i>=lo&&i<=hi?'busy '+cls:'')+'"></span>').join('')+'</div>';
+  }).join('')+'<p class="hint">前两行负责采样，最后一行负责更新。斜纹格表示此角色未分配到该卡。</p>';
+  el('matrix').setAttribute('aria-label',m.name+'。'+m.text);
+  el('map').innerHTML=['env','rollout','actor'].map((name,i)=>name+': <span class="val">'+r[i]+'</span>').join('\n');
+  el('mapText').textContent=m.text;
+}
+const stageInfo={
+ all:'一次采样包含多轮观测和动作交换。Rollout 把记录交给 Actor 通道组装成轨迹，Actor 用一批轨迹更新策略，随后把新权重同步给推理端。',
+ 0:'Actor 发送当前策略权重，Rollout 接收并用于接下来的推理。首次启动与断点恢复时，需要先对齐策略版本。',
+ 1:'Env 送出观测，Rollout 返回动作。环境执行后再发新观测、奖励和结束信号。不同环境分片可以交错推进。',
+ 2:'采样期间，Rollout 将轨迹片段写入 Actor Channel。通道负责组装和分发，Actor 可以一边等待完整批次，一边接收数据。',
+ 3:'同步 PPO 收齐轨迹后计算优势与回报。Actor 重复使用这批样本完成多次参数更新，再按间隔评估、保存和同步。'
+};
+function showStage(v){
+  select('steps',v);
+  el('flow').querySelectorAll('[data-ph]').forEach(n=>n.classList.toggle('off',v!=='all'&&!n.dataset.ph.includes(v)));
+  el('stepNote').textContent=stageInfo[v];
+}
+const speedRows=[
+ ['RLinf 共置',[232.23,2.32],[87.20,.87]],
+ ['RLinf 分离 1∶1',[150.58,1.51],[107.23,1.07]],
+ ['RLinf 分离 3∶1',[175.29,1.75],[99.33,4.99]],
+ ['RLinf 混合',[171.74,1.72],[77.23,2.77]],
+ ['D-VLA 1∶1',[336.04,3.36],[250.90,2.51]],
+ ['D-VLA 3∶1',[376.00,3.76],[154.23,1.54]]
+];
+const cell=arr=>arr.map(n=>n.toFixed(2)).join(' ± ');
+el('allSpeed').innerHTML=speedRows.map(r=>'<tr><td>'+r[0]+'</td><td>'+cell(r[1])+'</td><td>'+cell(r[2])+'</td></tr>').join('');
+function showSpeed(v){
+  select('bench',v);
+  const col=v==='pi'?1:2;
+  const rows=speedRows.slice(0,4);
+  const best=rows.reduce((a,b)=>a[col][0]>b[col][0]?a:b);
+  const chart=el('speedChart');
+  chart.innerHTML=rows.map(r=>{
+    const [mean,sd]=r[col];
+    return '<div class="barrow '+(r===best?'winner':'')+'"><span>'+r[0].slice(6)+'</span><div class="track"><div class="fill" style="width:'+mean/2.5+'%"></div><span class="whisk" style="left:'+(mean-sd)/2.5+'%;width:'+2*sd/2.5+'%"></span></div><span class="value">'+cell(r[col])+'</span></div>';
+  }).join('');
+  chart.setAttribute('aria-label',rows.map(r=>r[0]+' '+cell(r[col])+' 环境步每秒').join('，'));
+  el('bestTitle').textContent=best[0]+' 的吞吐最高';
+  const gain=(best[col][0]/rows[v==='pi'?1:0][col][0]-1)*100;
+  el('bestDelta').textContent='+'+gain.toFixed(1)+'%';
+  el('bestText').textContent=v==='pi'?'π₀.₅ 采用共置时，比 1∶1 分离多推进 54.2% 的环境步。在这组负载下，分卡让采样阶段耗时增加。':'OpenVLA-OFT 采用 1∶1 分离时，比共置提高 23.0%。虽然采样变慢，训练端节省的时间更多，整轮从 1877 秒降到 1528 秒。';
+}
+const policyData={oft:[[28.13,18.29],[94.14,60.64],[97.66,77.05]],base:[[53.91,39.10],[84.38,75.15],[96.09,81.93]]};
+function pairs(rows,limit,dec,unit,extra){
+  return rows.map(([title,a,b])=>'<div class="paired '+extra+'"><b>'+title+'</b>'+[a,b].map((n,i)=>'<div class="track"><div class="fill '+(i?'tone2':'')+'" style="width:'+n/limit*100+'%"></div></div><span class="value">'+n.toFixed(dec)+unit+'</span>').join('')+'</div>').join('');
+}
+function showPolicy(v){
+  select('policies',v);
+  const d=policyData[v],rows=d.map((x,i)=>[['起点','GRPO','PPO'][i],...x]);
+  el('qualityChart').innerHTML=pairs(rows,100,2,'%','');
+  el('qualityChart').setAttribute('aria-label',rows.map(r=>r[0]+' 同分布 '+r[1]+'%，分布外 '+r[2]+'%').join('。'));
+  el('gap').textContent=(d[2][0]-d[2][1]).toFixed(2)+' 个百分点';
+  el('qualityNote').textContent='与 GRPO 相比，PPO 的同分布成功率高 '+(d[2][0]-d[1][0]).toFixed(2)+' 个百分点，分布外均值高 '+(d[2][1]-d[1][1]).toFixed(2)+' 个百分点。两种基座的起始权重不同，宜在同一基座内比较。';
+}
+el('timing').innerHTML=pairs([['回合周期',45.068,37.538],['更新间隔',45.011,7.903],['单次训练',6.128,5.969]],50,3,'','timebar');
+['tryA','tryB'].forEach((id,i)=>{el(id).innerHTML=Array.from({length:10},(_,j)=>'<span class="fraction '+(i||j<6?'ok':'')+'"></span>').join('')});
+const slash=' '+String.fromCharCode(92)+'\n  ';
+function showCommand(v){
+  select('commands',v);
+  let title,cmd,info;
+  if(v==='setup'){
+    title='Linux · NVIDIA GPU · Git 与 uv';
+    cmd=['nvidia-smi','git clone https://github.com/RLinf/RLinf.git','cd RLinf','git checkout --detach 5f0fa979a9da2e75e73cc0f50c112f6ab8528954','uv tool install ./cli','rlinf install embodied --env maniskill_libero --no-shell-hook','rlinf doctor --venv .venv'].join('\n');
+    info='官方估计小型 MLP 用约 4 GB 显存。后续命令从 RLinf 仓库根目录运行。';
+  }else if(v==='smoke'){
+    title='PickCube-v1 · 单卡配置检查';
+    cmd=['rlinf train maniskill_ppo_mlp --venv .venv --check','--log-dir ./logs/pickcube-smoke','runner.max_steps=2 runner.val_check_interval=2 runner.save_interval=2'].join(slash);
+    info='移除 --check 后运行两轮并保存一次。检查 logs/pickcube-smoke 下的日志、TensorBoard 事件和实验名目录中的 global_step_2 检查点。';
+  }else{
+    const m=modes[v];
+    title=m.name+' · 八卡配置检查';
+    cmd=['rlinf train maniskill_ppo_mlp --venv .venv --check',m.args,'actor.micro_batch_size=800 rollout.pipeline_stage_num='+m.stage+' runner.max_steps=2'].join(slash);
+    const ranks=m.roles[2][1]-m.roles[2][0]+1;
+    info='全局批量 6400 = 每卡微批 800 × '+ranks+' 个 Actor 进程 × '+(8/ranks)+' 次累积。移除 --check 后开始两轮短跑。这里验证设备映射，实际速度要在目标模型上测量。';
+  }
+  el('cmdTitle').textContent=title;el('cmd').textContent=cmd;el('cmdText').textContent=info;
+  el('copy').textContent='复制命令';
+}
+el('copy').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(el('cmd').textContent);el('copy').textContent='已复制'}
+  catch{const sel=window.getSelection();const range=document.createRange();range.selectNodeContents(el('cmd'));sel.removeAllRanges();sel.addRange(range);let copied=false;try{copied=document.execCommand('copy')}catch{}el('copy').textContent=copied?'已复制':'已选中，请复制'}
+});
+bind('modes',v=>{showMode(v);showCommand(v)});
+bind('commands',v=>{showCommand(v);if(modes[v])showMode(v)});
+bind('steps',showStage);bind('bench',showSpeed);bind('policies',showPolicy);
+showMode('mix');showStage('all');showSpeed('pi');showPolicy('oft');showCommand('mix');
+const sections=[...document.querySelectorAll('main section')];
+function updateNav(){
+  let id='gpu'; for(const section of sections)if(section.getBoundingClientRect().top<145)id=section.id;
+  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.hash==='#'+id));
+}
+window.addEventListener('scroll',updateNav,{passive:true});updateNav();
+document.querySelectorAll('a[href^="https:"]').forEach(a=>{a.target='_blank';a.rel='noopener noreferrer'});
+</script>
+</body>
+</html>
