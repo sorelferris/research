@@ -12,3 +12,7 @@ project-name/
 ├── notes/
 └── decisions.md
 ```
+
+## 专题
+
+- [CoRL 2026 机器人学习研究趋势与路线演进](corl-2026-robot-learning/README.md)
